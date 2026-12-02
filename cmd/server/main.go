@@ -19,8 +19,10 @@ import (
 	"github.com/bba70/blogs/internal/middleware"
 	"github.com/bba70/blogs/internal/module/auth"
 	blogModule "github.com/bba70/blogs/internal/module/blog"
+	"github.com/bba70/blogs/internal/module/importer"
 	"github.com/bba70/blogs/internal/module/media"
 	"github.com/bba70/blogs/internal/module/profile"
+	syncModule "github.com/bba70/blogs/internal/module/sync"
 )
 
 func main() {
@@ -63,9 +65,37 @@ func main() {
 	}
 	mediaHandler := media.NewHandler(media.NewService(imageStorage), imageStorage)
 	profileHandler := profile.NewHandler(profile.NewService(profile.NewRepository(pool), imageStorage))
+	importRepo := importer.NewRepository(pool)
+	importHandler := importer.NewHandler(importer.NewService(importRepo, imageStorage))
+	maintenanceCtx, stopMaintenance := context.WithCancel(ctx)
+	defer stopMaintenance()
+	go func() {
+		ticker := time.NewTicker(15 * time.Minute)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-maintenanceCtx.Done():
+				return
+			case <-ticker.C:
+				cleanupCtx, cancel := context.WithTimeout(maintenanceCtx, 10*time.Second)
+				if err := importRepo.Cleanup(cleanupCtx); err != nil && maintenanceCtx.Err() == nil {
+					slog.Error("expired import preview cleanup failed")
+				}
+				cancel()
+			}
+		}
+	}()
 
 	authHandler := auth.NewHandler(authSvc, auth.NewLoginLimiter(), cfg.Auth.CookieSecure)
 	authMw := auth.NewMiddleware(authSvc)
+	var syncHandler *syncModule.Handler
+	var workerServer *http.Server
+	if cfg.Sync.Enabled {
+		syncHandler = syncModule.NewHandler(syncModule.NewService(syncModule.NewRepository(pool), repo, imageStorage, cfg.Sync.AccountKey, cfg.Sync.ExecutorID))
+		privateRouter := chi.NewRouter()
+		privateRouter.Mount("/internal/sync", syncHandler.WorkerRoutes(cfg.Sync.WorkerCredential))
+		workerServer = &http.Server{Addr: cfg.Sync.Listen, Handler: privateRouter, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second}
+	}
 
 	r := chi.NewRouter()
 	// 作者会话走 HttpOnly Cookie，跨域请求必须携带凭证：
@@ -90,8 +120,12 @@ func main() {
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Use(authMw.Identity)
 		r.Mount("/auth", authHandler.Routes())
+		if syncHandler != nil {
+			r.Mount("/sync", syncHandler.Routes(authMw.RequireOwner))
+		}
 		blogModule.RegisterRoutes(r, handler, authMw.RequireOwner)
 		r.Mount("/media", mediaHandler.Routes(authMw.RequireOwner))
+		r.Mount("/imports", importHandler.Routes(authMw.RequireOwner))
 		// 头像对访客公开，修改头像走 ownerOnly 强制作者身份。
 		r.Mount("/profile", profileHandler.Routes(authMw.RequireOwner))
 	})
@@ -111,6 +145,15 @@ func main() {
 
 	done := make(chan os.Signal, 1)
 	signal.Notify(done, os.Interrupt, syscall.SIGTERM)
+	if workerServer != nil {
+		go func() {
+			slog.Info("sync worker listener started", "addr", workerServer.Addr)
+			if err := workerServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+				slog.Error("sync worker listener failed")
+				done <- syscall.SIGTERM
+			}
+		}()
+	}
 
 	go func() {
 		slog.Info("server listening", "addr", srv.Addr)
@@ -121,10 +164,16 @@ func main() {
 	}()
 
 	<-done
+	stopMaintenance()
 	slog.Info("shutting down...")
 
 	shutdownCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
+	if workerServer != nil {
+		if err := workerServer.Shutdown(shutdownCtx); err != nil {
+			slog.Error("sync worker shutdown failed")
+		}
+	}
 
 	if err := srv.Shutdown(shutdownCtx); err != nil {
 		slog.Error("server shutdown", "error", err)

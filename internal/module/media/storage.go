@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 	"time"
 )
 
@@ -22,6 +23,20 @@ type Reader interface {
 	Open(string) (*ImageFile, error)
 }
 type LocalStorage struct{ directory string }
+
+// Remove is compensation for an uncommitted import's own uploaded files. It
+// accepts only generated media URLs, never a caller-supplied filesystem path.
+func (s *LocalStorage) Remove(url string) error {
+	const prefix = "/api/v1/media/"
+	if !strings.HasPrefix(url, prefix) {
+		return os.ErrNotExist
+	}
+	name := strings.TrimPrefix(url, prefix)
+	if !imageName.MatchString(name) {
+		return os.ErrNotExist
+	}
+	return os.Remove(filepath.Join(s.directory, name))
+}
 
 func NewLocalStorage(directory string) (*LocalStorage, error) {
 	path, err := filepath.Abs(directory)

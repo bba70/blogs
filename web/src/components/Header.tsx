@@ -219,6 +219,7 @@ export default function Header() {
             {authenticated && (
               <div className="site-header__owner-actions" aria-label="作者操作">
                 <Link to="/editor" onClick={() => setMenuOpen(false)}>写作</Link>
+                <Link to="/admin/import" onClick={() => setMenuOpen(false)}>导入</Link>
                 <button type="button" onClick={() => void handleLogout()}>退出</button>
               </div>
             )}
@@ -283,6 +284,7 @@ export default function Header() {
           ))}
           {authenticated && (
             <>
+              <Link to="/admin/import" className="mobile-navigation__link mobile-navigation__owner-link" onClick={() => setMenuOpen(false)}>导入 Markdown</Link>
               <Link
                 to="/editor"
                 className="mobile-navigation__link mobile-navigation__owner-link"

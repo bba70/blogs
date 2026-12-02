@@ -10,6 +10,7 @@ import NotFoundPage from '@/pages/NotFoundPage'
 import LoginPage from '@/pages/LoginPage'
 import TopicsPage from '@/pages/TopicsPage'
 import ProtectedRoute from '@/components/ProtectedRoute'
+import MarkdownImportPage from '@/pages/MarkdownImportPage'
 
 function HomeRoute() {
   const location = useLocation()
@@ -29,6 +30,7 @@ export default function App() {
         <Route path="/posts/:slug" element={<PostDetailPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/editor" element={<ProtectedRoute><PostEditorPage /></ProtectedRoute>} />
+        <Route path="/admin/import" element={<ProtectedRoute><MarkdownImportPage /></ProtectedRoute>} />
         <Route path="/editor/:slug" element={<ProtectedRoute><PostEditorPage /></ProtectedRoute>} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>

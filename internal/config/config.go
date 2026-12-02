@@ -18,6 +18,7 @@ type Config struct {
 	DB        DBConfig
 	Auth      AuthConfig
 	UploadDir string
+	Sync      SyncConfig
 }
 
 type ServerConfig struct {
@@ -107,6 +108,14 @@ func Load() (*Config, error) {
 
 	if err := cfg.Auth.validate(); err != nil {
 		return nil, err
+	}
+	syncConfig, err := loadSyncConfig()
+	if err != nil {
+		return nil, err
+	}
+	cfg.Sync = syncConfig
+	if cfg.Sync.Enabled && cfg.Sync.WorkerCredential == cfg.Auth.JWTSecret {
+		return nil, fmt.Errorf("SYNC_WORKER_CREDENTIAL must be independent of AUTH_JWT_SECRET")
 	}
 	return cfg, nil
 }

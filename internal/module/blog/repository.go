@@ -99,6 +99,12 @@ func (r *Repository) GetPostBySlug(ctx context.Context, slug string) (*Post, err
 	return r.getPostBySlug(ctx, `WHERE p.slug = $1`, slug)
 }
 
+// GetPostByID is for authenticated backend snapshot creation. Public handlers
+// continue using the visibility-filtered slug queries.
+func (r *Repository) GetPostByID(ctx context.Context, id int64) (*Post, error) {
+	return r.getPostBySlug(ctx, `WHERE p.id = $1`, id)
+}
+
 // GetPublicPostBySlug 按 slug 读取已发布文章。
 // 匿名详情读取必须走该查询：把条件写进 WHERE 才能让"不可见"表现为 404，
 // 若改为先读出记录再在上层判断，就会退化成 403/401 并确认内容存在。

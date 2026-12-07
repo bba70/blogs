@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { fetchPosts } from '@/api/posts'
 import { fetchTags } from '@/api/tags'
-import { useAuthStore } from '@/stores'
 import type { Post, Tag } from '@/types'
-import { Archive, ArrowUpRight, BookOpen, Books, Code, FileText, Hash, Notebook, PenNib, Sparkle } from './blogIcons'
+import { ArrowUpRight, BookOpen, Books, Code, FileText, Hash, PenNib, Sparkle } from './blogIcons'
 import AuthorAvatar from './AuthorAvatar'
+import ProfileLinks from './ProfileLinks'
 import './BrowseSidebar.css'
 
 function formatDate(value: string) {
@@ -13,7 +13,6 @@ function formatDate(value: string) {
 }
 
 export default function BrowseSidebar({ pageCount }: { pageCount?: number }) {
-  const authenticated = useAuthStore((state) => state.authenticated)
   const [posts, setPosts] = useState<Post[]>([])
   const [tags, setTags] = useState<Tag[]>([])
   const [articleCount, setArticleCount] = useState<number>()
@@ -48,11 +47,7 @@ export default function BrowseSidebar({ pageCount }: { pageCount?: number }) {
           <div><dt><Hash size={15} aria-hidden="true" />标签</dt><dd>{tagCount ?? '—'}</dd></div>
           <div><dt><Books size={15} aria-hidden="true" />本页</dt><dd>{pageCount ?? '—'}</dd></div>
         </dl>
-        <nav className="blog-sidebar-profile__nav" aria-label="博客内容入口">
-          <Link to="/blog"><span className="blog-icon-tile blog-icon-tile--blue"><BookOpen size={23} weight="duotone" aria-hidden="true" /></span><span>文章</span></Link>
-          {authenticated && <Link to="/essays"><span className="blog-icon-tile blog-icon-tile--green"><Notebook size={23} weight="duotone" aria-hidden="true" /></span><span>随笔</span></Link>}
-          <Link to="/archive"><span className="blog-icon-tile blog-icon-tile--amber"><Archive size={23} weight="duotone" aria-hidden="true" /></span><span>归档</span></Link>
-        </nav>
+        <ProfileLinks />
       </section>
 
       {error && <p className="blog-sidebar-status" role="status">侧栏数据暂时无法加载。<button type="button" onClick={() => setAttempt((value) => value + 1)}>重试</button></p>}

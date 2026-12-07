@@ -3,12 +3,14 @@ import { Link, useLocation, useMatch, useNavigate, useSearchParams } from 'react
 import { AnimatePresence, LayoutGroup, LazyMotion, useIsPresent, useReducedMotion } from 'motion/react'
 import * as motion from 'motion/react-m'
 import { useAuthStore, usePostStore } from '@/stores'
-import { Archive, ArrowUpRight, BookOpen, Hash, Notebook, UserCircle } from './blogIcons'
+import { useMomentSettings } from '@/stores/momentSettingsStore'
+import { Archive, ArrowUpRight, BookOpen, Clock, Hash, Notebook, UserCircle } from './blogIcons'
 
 // section 仅用于首页滚动高亮，指向独立页面的项不参与。
 const allNavItems = [
   { label: '文章', to: '/blog', section: 'articles', icon: BookOpen },
   { label: '随笔', to: '/essays', section: undefined, icon: Notebook },
+  { label: '动态', to: '/moments', section: undefined, icon: Clock },
   { label: '专题', to: '/topics', section: undefined, icon: Hash },
   { label: '归档', to: '/archive', section: 'archive', icon: Archive },
   { label: '关于', to: '/#about', section: 'about', icon: UserCircle },
@@ -58,7 +60,12 @@ export default function Header() {
   const searchButtonRef = useRef<HTMLButtonElement>(null)
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   const { authenticated, logout } = useAuthStore()
-  const navItems = allNavItems.filter((item) => item.to !== '/essays' || authenticated)
+  const momentsPublic = useMomentSettings((state) => state.isPublic)
+  const navItems = allNavItems.filter((item) => {
+    if (item.to === '/essays') return authenticated
+    if (item.to === '/moments') return authenticated || momentsPublic
+    return true
+  })
 
   useEffect(() => {
     if (searchOpen) searchInputRef.current?.focus()
@@ -124,6 +131,7 @@ export default function Header() {
     if (item.to === '/topics') return location.pathname === '/topics'
     if (item.to === '/archive') return location.pathname === '/archive'
     if (item.to === '/essays') return location.pathname === '/essays' || detailIsEssay
+    if (item.to === '/moments') return location.pathname === '/moments' || location.pathname.startsWith('/moments/')
     if (item.to === '/blog') {
       return location.pathname === '/blog'
         || (location.pathname.startsWith('/posts/') && !detailIsEssay)

@@ -20,6 +20,7 @@ import (
 	"github.com/bba70/blogs/internal/module/auth"
 	blogModule "github.com/bba70/blogs/internal/module/blog"
 	"github.com/bba70/blogs/internal/module/media"
+	"github.com/bba70/blogs/internal/module/moments"
 	"github.com/bba70/blogs/internal/module/profile"
 )
 
@@ -62,6 +63,7 @@ func main() {
 		os.Exit(1)
 	}
 	mediaHandler := media.NewHandler(media.NewService(imageStorage), imageStorage)
+	momentsHandler := moments.NewHandler(moments.NewService(moments.NewRepository(pool)))
 	profileHandler := profile.NewHandler(profile.NewService(profile.NewRepository(pool), imageStorage))
 
 	authHandler := auth.NewHandler(authSvc, auth.NewLoginLimiter(), cfg.Auth.CookieSecure)
@@ -92,6 +94,7 @@ func main() {
 		r.Mount("/auth", authHandler.Routes())
 		blogModule.RegisterRoutes(r, handler, authMw.RequireOwner)
 		r.Mount("/media", mediaHandler.Routes(authMw.RequireOwner))
+		r.Mount("/moments", momentsHandler.Routes(authMw.RequireOwner))
 		// 头像对访客公开，修改头像走 ownerOnly 强制作者身份。
 		r.Mount("/profile", profileHandler.Routes(authMw.RequireOwner))
 	})

@@ -32,6 +32,15 @@ func (s *Service) Upload(ctx context.Context, owner bool, data []byte) (string, 
 	if !owner {
 		return "", ErrUnauthorized
 	}
+	extension, err := ValidateImage(data)
+	if err != nil {
+		return "", err
+	}
+	return s.storage.Save(ctx, data, extension)
+}
+
+// ValidateImage checks the size, dimensions and decodability of an uploaded photo.
+func ValidateImage(data []byte) (string, error) {
 	if len(data) > MaxImageSize {
 		return "", ErrTooLarge
 	}
@@ -47,5 +56,5 @@ func (s *Service) Upload(ctx context.Context, owner bool, data []byte) (string, 
 	if _, _, err := image.Decode(bytes.NewReader(data)); err != nil {
 		return "", ErrInvalidImage
 	}
-	return s.storage.Save(ctx, data, extension)
+	return extension, nil
 }

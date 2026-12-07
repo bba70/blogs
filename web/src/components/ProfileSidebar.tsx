@@ -1,7 +1,8 @@
 import { Link } from 'react-router'
 import type { Post, Tag } from '@/types'
-import { Archive, ArrowRight, Calendar, Code, Envelope, FileText, GithubLogo, Hash, PenNib, Rss, Sparkle } from './blogIcons'
+import { Archive, ArrowRight, Calendar, Code, FileText, Hash, PenNib, Sparkle } from './blogIcons'
 import AuthorAvatar from './AuthorAvatar'
+import ProfileLinks from './ProfileLinks'
 
 interface ProfileSidebarProps {
   articleCount: number
@@ -19,7 +20,7 @@ export default function ProfileSidebar({ articleCount, posts, tags }: ProfileSid
 
   return (
     <aside className="space-y-5 lg:sticky lg:top-[100px] lg:self-start">
-      <section id="about" className="scroll-mt-28 rounded-[14px] border border-line bg-white p-7 text-center">
+      <section id="about" className="scroll-mt-28 rounded-[14px] border border-line bg-white p-7 pb-5 text-center">
         <AuthorAvatar className="mx-auto h-28 w-28 rounded-full border border-line bg-white" />
         <h2 className="mt-5 text-2xl font-semibold tracking-tight">bba70</h2>
         <p className="mt-2 flex flex-wrap items-center justify-center gap-1.5 text-sm text-muted"><Code size={16} aria-hidden="true" />独立开发者 / <PenNib size={16} aria-hidden="true" />写作者</p>
@@ -39,11 +40,7 @@ export default function ProfileSidebar({ articleCount, posts, tags }: ProfileSid
           </div>
         </dl>
 
-        <div className="mt-5 flex items-center justify-center gap-7 text-xs font-semibold tracking-wider text-muted" aria-label="社交链接待配置">
-          <span title="GitHub 链接待配置" aria-label="GitHub 链接待配置"><GithubLogo size={20} aria-hidden="true" /></span>
-          <span title="邮箱链接待配置" aria-label="邮箱链接待配置"><Envelope size={20} aria-hidden="true" /></span>
-          <span title="RSS 链接待配置" aria-label="RSS 链接待配置"><Rss size={20} aria-hidden="true" /></span>
-        </div>
+        <ProfileLinks />
       </section>
 
       <section id="topics" className="scroll-mt-28 rounded-[14px] border border-line bg-white p-6">

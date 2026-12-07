@@ -12,7 +12,7 @@ import ErrorMessage from '@/components/ErrorMessage'
 import TagBadge from '@/components/TagBadge'
 import StatusBadge from '@/components/StatusBadge'
 import useArticleReveal from '@/hooks/useArticleReveal'
-import { ArrowDown, Books, Calendar, Clock, Envelope, GithubLogo, Rss, Sparkle, X } from '@/components/blogIcons'
+import { ArrowDown, Books, Calendar, Clock, Sparkle, X } from '@/components/blogIcons'
 import RevealText from '@/components/home/RevealText'
 import './HomePage.css'
 
@@ -107,14 +107,6 @@ export default function PostListPage() {
             )}
           </motion.div>
 
-          <div className="home-hero__socials" aria-label="联系方式">
-            <span className="social-button" title="GitHub 链接待配置" aria-label="GitHub 链接待配置">
-              <GithubLogo size={20} aria-hidden="true" />
-            </span>
-            <span className="social-button" title="邮箱待配置" aria-label="邮箱待配置"><Envelope size={20} aria-hidden="true" /></span>
-            <span className="social-button" title="RSS 待配置" aria-label="RSS 待配置"><Rss size={20} aria-hidden="true" /></span>
-          </div>
-
           <a href="#articles" className="hero-scroll" aria-label="向下查看文章"><ArrowDown size={20} aria-hidden="true" /></a>
         </div>
       </section>
@@ -135,7 +127,7 @@ export default function PostListPage() {
             ) : error ? (
               <ErrorMessage message={error} onRetry={() => fetchPosts({ page, per_page: 10, tag: activeTag, status: 'published', kind: 'article' })} />
             ) : featuredPost ? (
-              <article ref={featuredRef} className="home-featured featured-article grid overflow-hidden rounded-[14px] border border-line bg-white p-4 sm:p-5 md:grid-cols-[1.1fr_0.95fr]">
+              <article ref={featuredRef} className="home-featured featured-article grid grid-cols-1 overflow-hidden rounded-[14px] border border-line bg-white p-4 sm:p-5 md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.95fr)]">
                 <PostCover src={featuredPost.cover_url} className="feature-art featured-post-cover" fallback={<div className="feature-art" aria-hidden="true">
                   <span className="absolute top-[14%] left-[7%] z-10 text-xs font-medium text-primary">写作</span>
                   <span className="absolute top-[22%] left-[7%] z-10 max-w-28 text-sm leading-7 text-muted">是重组思考的隐形工程。</span>
@@ -151,7 +143,7 @@ export default function PostListPage() {
                       {featuredPost.status === 'draft' && <StatusBadge status={featuredPost.status} />}
                     </div>
                     <Link to={`/posts/${featuredPost.slug}`}>
-                      <h2 className="mt-5 text-3xl font-semibold leading-tight tracking-[-0.035em] text-ink transition-colors hover:text-primary sm:text-4xl">
+                      <h2 className="mt-5 text-3xl font-semibold leading-tight tracking-[-0.035em] text-ink [overflow-wrap:anywhere] transition-colors hover:text-primary sm:text-4xl">
                         {featuredPost.title}
                       </h2>
                     </Link>
@@ -194,7 +186,7 @@ export default function PostListPage() {
             </div>
 
             {remainingPosts.length > 0 ? (
-              <div className="grid gap-4">
+              <div className="grid grid-cols-1 gap-4">
                 {remainingPosts.map((post, index) => <PostCard key={post.id} post={post} index={index} />)}
               </div>
             ) : featuredPost ? (

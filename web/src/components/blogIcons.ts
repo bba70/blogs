@@ -22,6 +22,6 @@ export { ArrowDownIcon as ArrowDown } from '@phosphor-icons/react/dist/csr/Arrow
 export { ArrowRightIcon as ArrowRight } from '@phosphor-icons/react/dist/csr/ArrowRight'
 export { GithubLogoIcon as GithubLogo } from '@phosphor-icons/react/dist/csr/GithubLogo'
 export { EnvelopeIcon as Envelope } from '@phosphor-icons/react/dist/csr/Envelope'
-export { RssIcon as Rss } from '@phosphor-icons/react/dist/csr/Rss'
+export { NewspaperIcon as Newspaper } from '@phosphor-icons/react/dist/csr/Newspaper'
 export { UserCircleIcon as UserCircle } from '@phosphor-icons/react/dist/csr/UserCircle'
 export { CameraIcon as Camera } from '@phosphor-icons/react/dist/csr/Camera'

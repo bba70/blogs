@@ -1,4 +1,4 @@
-.reading-progress {
+.reading-progress--top {
   position: fixed;
   z-index: 51;
   top: var(--header-height);
@@ -6,6 +6,26 @@
   height: 3px;
   pointer-events: none;
   background: transparent;
+}
+
+.reading-progress__track { height: 100%; }
+
+.reading-progress--outline {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4ch;
+  align-items: center;
+  gap: 10px;
+  color: var(--color-muted);
+  font-size: 12px;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.reading-progress--outline .reading-progress__track {
+  height: 3px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--color-line);
 }
 
 .reading-progress__fill {

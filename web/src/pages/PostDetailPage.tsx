@@ -1,12 +1,12 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useParams, Link } from 'react-router'
 import { useAuthStore, usePostStore } from '@/stores'
-import AuthorAvatar from '@/components/AuthorAvatar'
 import LoadingSpinner from '@/components/LoadingSpinner'
 import ErrorMessage from '@/components/ErrorMessage'
 import MarkdownRenderer from '@/modules/editor/MarkdownRenderer'
 import ReadingProgress from '@/components/ReadingProgress'
 import PostCover from '@/components/PostCover'
+import PostOutline from '@/components/PostOutline'
 import './PostDetailPage.css'
 
 function readingMinutes(content: string) {
@@ -87,7 +87,7 @@ export default function PostDetailPage() {
               {currentPost.kind === 'essay' && (
                 <span className="post-detail-hero__draft">随笔</span>
               )}
-              {currentPost.tags.slice(0, 4).map((tag) => (
+              {(isEssay ? currentPost.tags.slice(0, 4) : currentPost.tags).map((tag) => (
                 <Link key={tag} to={`/topics?tag=${encodeURIComponent(tag)}`}>#{tag}</Link>
               ))}
             </div>
@@ -105,7 +105,8 @@ export default function PostDetailPage() {
       </header>
 
       <div className="post-detail-shell post-detail-layout">
-        <main className="post-detail-content-card">
+        {!isEssay && <PostOutline key={currentPost.slug} contentRef={contentRef} content={currentPost.content} />}
+        <div className="post-detail-content-card">
           {!isEssay && currentPost.summary && (
             <aside className="post-detail-lead" aria-label="文章摘要">
               <span>摘要</span>
@@ -124,39 +125,7 @@ export default function PostDetailPage() {
             </div>
             {authenticated && <Link to={`/editor/${encodeURIComponent(currentPost.slug)}`}>编辑{contentLabel}</Link>}
           </footer>
-        </main>
-
-        {!isEssay && <aside className="post-detail-sidebar" aria-label="文章侧栏">
-          <section className="post-detail-side-card post-detail-author">
-            <AuthorAvatar className="post-detail-author__avatar" editable={false} />
-            <h2>bba70</h2>
-            <p>独立开发者 / 写作者</p>
-            <p className="post-detail-author__bio">在代码、产品与日常之间，记录值得长期保留的想法。</p>
-            <Link to="/#about">关于作者</Link>
-          </section>
-
-          <section className="post-detail-side-card post-detail-info">
-            <h2>本文信息</h2>
-            <dl>
-              <div><dt>发布</dt><dd>{formatDate(publishedDate)}</dd></div>
-              <div><dt>更新</dt><dd>{formatDate(currentPost.updated_at)}</dd></div>
-              <div><dt>篇幅</dt><dd>约 {characterCount(currentPost.content)} 字</dd></div>
-            </dl>
-            {currentPost.tags.length > 0 && (
-              <div className="post-detail-info__tags">
-                {currentPost.tags.map((tag) => (
-                  <Link key={tag} to={`/topics?tag=${encodeURIComponent(tag)}`}>#{tag}</Link>
-                ))}
-              </div>
-            )}
-          </section>
-
-          <section className="post-detail-side-card post-detail-note">
-            <h2><span aria-hidden="true">✦</span> 阅读提示</h2>
-            <p>专注于内容本身。如果这篇文章带来一点启发，欢迎继续浏览同主题的记录。</p>
-            <Link to="/blog">返回全部文章 <span aria-hidden="true">→</span></Link>
-          </section>
-        </aside>}
+        </div>
       </div>
     </article>
   )

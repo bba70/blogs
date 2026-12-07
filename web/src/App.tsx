@@ -3,6 +3,7 @@ import Layout from '@/components/Layout'
 import PostListPage from '@/pages/PostListPage'
 import BlogPage from '@/pages/BlogPage'
 import EssayPage from '@/pages/EssayPage'
+import MomentsPage from '@/pages/MomentsPage'
 import ArchivePage from '@/pages/ArchivePage'
 import PostDetailPage from '@/pages/PostDetailPage'
 import PostEditorPage from '@/pages/PostEditorPage'
@@ -25,6 +26,7 @@ export default function App() {
         <Route path="/topics" element={<TopicsPage />} />
         <Route path="/blog" element={<BlogPage />} />
         <Route path="/essays" element={<ProtectedRoute><EssayPage /></ProtectedRoute>} />
+        <Route path="/moments/:id?" element={<MomentsPage />} />
         <Route path="/archive" element={<ArchivePage />} />
         <Route path="/posts/:slug" element={<PostDetailPage />} />
         <Route path="/login" element={<LoginPage />} />

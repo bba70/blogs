@@ -1,9 +1,13 @@
 import { useEffect, useRef, type RefObject } from 'react'
 import './ReadingProgress.css'
 
-export default function ReadingProgress({ contentRef }: { contentRef: RefObject<HTMLDivElement | null> }) {
+export default function ReadingProgress({ contentRef, variant = 'top' }: {
+  contentRef: RefObject<HTMLDivElement | null>
+  variant?: 'top' | 'outline'
+}) {
   const progressRef = useRef<HTMLDivElement>(null)
   const fillRef = useRef<HTMLDivElement>(null)
+  const percentageRef = useRef<HTMLSpanElement>(null)
 
   useEffect(() => {
     const content = contentRef.current
@@ -24,7 +28,9 @@ export default function ReadingProgress({ contentRef }: { contentRef: RefObject<
         ? Math.max(0, Math.min(1, (headerHeight - bounds.top) / distance))
         : bounds.bottom <= window.innerHeight ? 1 : 0
       fill.style.transform = `scaleX(${ratio})`
-      progress.setAttribute('aria-valuenow', String(Math.round(ratio * 100)))
+      const percent = Math.round(ratio * 100)
+      progress.setAttribute('aria-valuenow', String(percent))
+      if (percentageRef.current) percentageRef.current.textContent = `${percent}%`
     }
 
     function scheduleUpdate() {
@@ -48,8 +54,9 @@ export default function ReadingProgress({ contentRef }: { contentRef: RefObject<
   }, [contentRef])
 
   return (
-    <div ref={progressRef} className="reading-progress" role="progressbar" aria-label="文章阅读进度" aria-valuemin={0} aria-valuemax={100} aria-valuenow={0}>
-      <div ref={fillRef} className="reading-progress__fill" />
+    <div ref={progressRef} className={`reading-progress reading-progress--${variant}`} role="progressbar" aria-label="文章阅读进度" aria-valuemin={0} aria-valuemax={100} aria-valuenow={0}>
+      <div className="reading-progress__track"><div ref={fillRef} className="reading-progress__fill" /></div>
+      {variant === 'outline' && <span ref={percentageRef} aria-hidden="true">0%</span>}
     </div>
   )
 }

@@ -30,7 +30,10 @@ Desktop.ini
 .claude/settings.local.json
 
 # Local product and design notes
-docs/
+docs/*
+!docs/ui/
+docs/ui/*
+!docs/ui/silver-swiss-spec.md
 
 # Local uploaded images
 /uploads/

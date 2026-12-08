@@ -4,16 +4,15 @@ import { AnimatePresence, LayoutGroup, LazyMotion, useIsPresent, useReducedMotio
 import * as motion from 'motion/react-m'
 import { useAuthStore, usePostStore } from '@/stores'
 import { useMomentSettings } from '@/stores/momentSettingsStore'
-import { Archive, ArrowUpRight, BookOpen, Clock, Hash, Notebook, UserCircle } from './blogIcons'
+import { Archive, ArrowUpRight, BookOpen, Clock, Hash, House, Notebook } from './blogIcons'
 
-// section 仅用于首页滚动高亮，指向独立页面的项不参与。
 const allNavItems = [
-  { label: '文章', to: '/blog', section: 'articles', icon: BookOpen },
-  { label: '随笔', to: '/essays', section: undefined, icon: Notebook },
-  { label: '动态', to: '/moments', section: undefined, icon: Clock },
-  { label: '专题', to: '/topics', section: undefined, icon: Hash },
-  { label: '归档', to: '/archive', section: 'archive', icon: Archive },
-  { label: '关于', to: '/#about', section: 'about', icon: UserCircle },
+  { label: '首页', to: '/', icon: House },
+  { label: '文章', to: '/blog', icon: BookOpen },
+  { label: '随笔', to: '/essays', icon: Notebook },
+  { label: '动态', to: '/moments', icon: Clock },
+  { label: '专题', to: '/topics', icon: Hash },
+  { label: '归档', to: '/archive', icon: Archive },
 ]
 
 const loadMotionFeatures = () => import('./headerMotionFeatures').then((module) => module.default)
@@ -53,7 +52,6 @@ export default function Header() {
   const [searchOpen, setSearchOpen] = useState(Boolean(searchParams.get('q')))
   const [menuOpen, setMenuOpen] = useState(false)
   const [query, setQuery] = useState(searchParams.get('q') ?? '')
-  const [activeHash, setActiveHash] = useState(location.hash || '#home')
   const [previewNav, setPreviewNav] = useState<string | null>(null)
   const reducedMotion = useReducedMotion()
   const searchInputRef = useRef<HTMLInputElement>(null)
@@ -91,32 +89,10 @@ export default function Header() {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [])
 
-  useEffect(() => {
-    if (location.pathname !== '/') return
-
-    const sections = ['home', ...allNavItems.flatMap((item) => item.section ? [item.section] : [])]
-      .map((id) => document.getElementById(id))
-      .filter((section): section is HTMLElement => Boolean(section))
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0]
-        if (visible) setActiveHash(`#${visible.target.id}`)
-      },
-      { rootMargin: '-18% 0px -62% 0px', threshold: [0, 0.1, 0.5] },
-    )
-
-    sections.forEach((section) => observer.observe(section))
-    return () => observer.disconnect()
-  }, [location.pathname])
-
   function handleSearch(event: FormEvent) {
     event.preventDefault()
     const value = query.trim()
     setSearchOpen(false)
-    setActiveHash('#articles')
     navigate(value ? `/blog?q=${encodeURIComponent(value)}` : '/blog')
   }
 
@@ -128,17 +104,16 @@ export default function Header() {
   }
 
   function isNavItemActive(item: (typeof allNavItems)[number]) {
+    if (item.to === '/') return location.pathname === '/'
     if (item.to === '/topics') return location.pathname === '/topics'
     if (item.to === '/archive') return location.pathname === '/archive'
     if (item.to === '/essays') return location.pathname === '/essays' || detailIsEssay
     if (item.to === '/moments') return location.pathname === '/moments' || location.pathname.startsWith('/moments/')
     if (item.to === '/blog') {
-      return location.pathname === '/blog'
-        || (location.pathname.startsWith('/posts/') && !detailIsEssay)
-        || (location.pathname === '/' && (activeHash === '#articles' || activeHash === '#home'))
+      return location.pathname === '/blog' || (location.pathname.startsWith('/posts/') && !detailIsEssay)
     }
 
-    return location.pathname === '/' && activeHash === `#${item.section}`
+    return false
   }
 
   const searchPanel = searchOpen && (
@@ -164,20 +139,13 @@ export default function Header() {
         <div className="site-header__rules" aria-hidden="true" />
         <div className="site-header__inner">
           <Link
-            to="/#home"
+            to="/"
             className="site-brand"
             aria-label="逃跑计划首页"
             title="返回主页"
-            onClick={(event) => {
-              setActiveHash('#home')
+            onClick={() => {
               setMenuOpen(false)
               setSearchOpen(false)
-
-              if (location.pathname === '/') {
-                event.preventDefault()
-                if (location.search || location.hash !== '#home') navigate('/#home')
-                document.getElementById('home')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-              }
             }}
           >
             <span className="site-brand__tracks" aria-hidden="true" />
@@ -204,7 +172,6 @@ export default function Header() {
                     onMouseEnter={() => setPreviewNav(item.to)}
                     onFocus={() => setPreviewNav(item.to)}
                     onClick={() => {
-                      if (item.section) setActiveHash(`#${item.section}`)
                       setSearchOpen(false)
                     }}
                   >
@@ -280,7 +247,6 @@ export default function Header() {
               className="mobile-navigation__link"
               aria-current={isNavItemActive(item) ? 'location' : undefined}
               onClick={() => {
-                if (item.section) setActiveHash(`#${item.section}`)
                 setMenuOpen(false)
               }}
             >

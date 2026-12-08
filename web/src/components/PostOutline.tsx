@@ -5,6 +5,7 @@ interface Heading {
   id: string
   text: string
   depth: number
+  number: string
 }
 
 function currentHash() {
@@ -30,6 +31,7 @@ export default function PostOutline({ contentRef, content }: {
       .filter((element) => !element.closest('[data-footnotes]') && element.textContent?.trim())
     const minLevel = Math.min(...elements.map((element) => Number(element.tagName[1])))
     const used = new Set<string>()
+    const counters = [0, 0, 0, 0]
     const entries = elements.map((element) => {
       const text = element.textContent!.trim()
       const stem = text.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'heading'
@@ -37,9 +39,14 @@ export default function PostOutline({ contentRef, content }: {
       let id = base
       for (let suffix = 2; used.has(id); suffix += 1) id = `${base}-${suffix}`
       used.add(id)
+      const depth = Math.min(3, Number(element.tagName[1]) - minLevel)
+      counters[depth] += 1
+      for (let d = depth + 1; d < counters.length; d += 1) counters[d] = 0
+      const number = counters.slice(0, depth + 1).map((value) => Math.max(1, value)).join('.')
       element.id = id
       element.tabIndex = -1
-      return { id, text, depth: Math.min(3, Number(element.tagName[1]) - minLevel) }
+      element.dataset.sectionNumber = number
+      return { id, text, depth, number }
     })
 
     let frame = 0
@@ -86,12 +93,12 @@ export default function PostOutline({ contentRef, content }: {
   if (!headings.length) return null
 
   function renderLinks() {
-    return <ol>{headings.map((heading, index) => (
-      <li key={heading.id} style={{ paddingInlineStart: `${heading.depth * 10}px` }}>
+    return <ol>{headings.map((heading) => (
+      <li key={heading.id} style={{ paddingInlineStart: `${heading.depth * 12}px` }}>
         <a href={`#${encodeURIComponent(heading.id)}`} aria-current={active === heading.id ? 'location' : undefined} onClick={(event) => {
           if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && detailsRef.current?.open) detailsRef.current.open = false
         }}>
-          <span aria-hidden="true">{index + 1}</span><span>{heading.text}</span>
+          <span aria-hidden="true">{heading.number}</span><span>{heading.text}</span>
         </a>
       </li>
     ))}</ol>

@@ -1,6 +1,6 @@
 import { Navigate, Routes, Route, useLocation } from 'react-router'
 import Layout from '@/components/Layout'
-import PostListPage from '@/pages/PostListPage'
+import HomePage from '@/pages/HomePage'
 import BlogPage from '@/pages/BlogPage'
 import EssayPage from '@/pages/EssayPage'
 import MomentsPage from '@/pages/MomentsPage'
@@ -15,7 +15,11 @@ import ProtectedRoute from '@/components/ProtectedRoute'
 function HomeRoute() {
   const location = useLocation()
   if (location.hash === '#topics') return <Navigate to={`/topics${location.search}`} replace />
-  return <PostListPage />
+  const params = new URLSearchParams(location.search)
+  if (params.has('q') || params.has('tag') || params.has('page')) {
+    return <Navigate to={`/blog${location.search}`} replace />
+  }
+  return <HomePage />
 }
 
 export default function App() {

@@ -22,7 +22,7 @@
 }
 
 .reading-progress--outline .reading-progress__track {
-  height: 3px;
+  height: 2px;
   overflow: hidden;
   border-radius: 2px;
   background: var(--color-line);

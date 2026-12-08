@@ -1,11 +1,13 @@
 import { useEffect } from 'react'
-import { Outlet } from 'react-router'
+import { Outlet, useLocation } from 'react-router'
 import { useAuthStore, useProfileStore } from '@/stores'
 import { useMomentSettings } from '@/stores/momentSettingsStore'
 import Header from './Header'
 import Footer from './Footer'
 
 export default function Layout() {
+  const location = useLocation()
+  const isHome = location.pathname === '/'
   const initializeAuth = useAuthStore((state) => state.initialize)
   const initializeProfile = useProfileStore((state) => state.initialize)
   const loadMomentSettings = useMomentSettings((state) => state.load)
@@ -18,12 +20,12 @@ export default function Layout() {
   }, [initializeAuth, initializeProfile, loadMomentSettings])
 
   return (
-    <div className="flex min-h-screen flex-col bg-canvas text-ink">
+    <div className={`site-shell flex min-h-screen flex-col bg-canvas text-ink${isHome ? ' site-shell--home' : ''}`}>
       <Header />
-      <main className="flex-1">
+      <main className={isHome ? 'flex min-h-0 flex-1 flex-col' : 'flex-1'}>
         <Outlet />
       </main>
-      <Footer />
+      {!isHome && <Footer />}
     </div>
   )
 }

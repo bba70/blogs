@@ -1,7 +1,8 @@
 import { Link } from 'react-router'
 import type { Post, Tag } from '@/types'
-import { Archive, ArrowRight, Calendar, Code, Envelope, FileText, GithubLogo, Hash, PenNib, Rss, Sparkle } from './blogIcons'
+import { ArrowRight } from './blogIcons'
 import AuthorAvatar from './AuthorAvatar'
+import ProfileLinks from './ProfileLinks'
 
 interface ProfileSidebarProps {
   articleCount: number
@@ -19,66 +20,57 @@ export default function ProfileSidebar({ articleCount, posts, tags }: ProfileSid
 
   return (
     <aside className="space-y-5 lg:sticky lg:top-[100px] lg:self-start">
-      <section id="about" className="scroll-mt-28 rounded-[14px] border border-line bg-white p-7 text-center">
-        <AuthorAvatar className="mx-auto h-28 w-28 rounded-full border border-line bg-white" />
-        <h2 className="mt-5 text-2xl font-semibold tracking-tight">bba70</h2>
-        <p className="mt-2 flex flex-wrap items-center justify-center gap-1.5 text-sm text-muted"><Code size={16} aria-hidden="true" />独立开发者 / <PenNib size={16} aria-hidden="true" />写作者</p>
+      <section id="about" className="scroll-mt-28 rounded-[4px] border border-line bg-white p-7 pb-5 text-center">
+        <AuthorAvatar className="mx-auto h-24 w-24 rounded-full border border-line bg-soft" />
+        <h2 className="mt-5 font-serif text-2xl font-normal tracking-tight">bba70</h2>
+        <p className="mt-1.5 text-sm text-muted">独立开发者 <span className="text-line-strong">/</span> 写作者</p>
 
-        <dl className="mt-7 grid grid-cols-3 border-y border-line py-5">
-          <div>
-            <dt className="flex items-center justify-center gap-1 text-xs text-muted"><FileText size={14} aria-hidden="true" />文章</dt>
-            <dd className="mt-1 text-xl font-medium text-ink">{articleCount}</dd>
+        <dl className="mt-6 grid grid-cols-3 border-y border-line py-4">
+          <div className="flex flex-col-reverse items-center">
+            <dt className="mt-1 text-[11px] text-faint">文章</dt>
+            <dd className="font-mono text-xl font-medium text-ink">{articleCount}</dd>
           </div>
-          <div className="border-x border-line">
-            <dt className="flex items-center justify-center gap-1 text-xs text-muted"><Hash size={14} aria-hidden="true" />标签</dt>
-            <dd className="mt-1 text-xl font-medium text-ink">{tags.length}</dd>
+          <div className="flex flex-col-reverse items-center border-x border-line">
+            <dt className="mt-1 text-[11px] text-faint">标签</dt>
+            <dd className="font-mono text-xl font-medium text-ink">{tags.length}</dd>
           </div>
-          <div>
-            <dt className="flex items-center justify-center gap-1 text-xs text-muted"><Calendar size={14} aria-hidden="true" />年份</dt>
-            <dd className="mt-1 text-xl font-medium text-ink">{archiveRows.length}</dd>
+          <div className="flex flex-col-reverse items-center">
+            <dt className="mt-1 text-[11px] text-faint">年份</dt>
+            <dd className="font-mono text-xl font-medium text-ink">{archiveRows.length}</dd>
           </div>
         </dl>
 
-        <div className="mt-5 flex items-center justify-center gap-7 text-xs font-semibold tracking-wider text-muted" aria-label="社交链接待配置">
-          <span title="GitHub 链接待配置" aria-label="GitHub 链接待配置"><GithubLogo size={20} aria-hidden="true" /></span>
-          <span title="邮箱链接待配置" aria-label="邮箱链接待配置"><Envelope size={20} aria-hidden="true" /></span>
-          <span title="RSS 链接待配置" aria-label="RSS 链接待配置"><Rss size={20} aria-hidden="true" /></span>
-        </div>
+        <ProfileLinks />
       </section>
 
-      <section id="topics" className="scroll-mt-28 rounded-[14px] border border-line bg-white p-6">
-        <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eef0fb] text-primary" aria-hidden="true"><Sparkle size={23} weight="duotone" /></span>
-          <div>
-            <h2 className="font-semibold">正在探索</h2>
-            <p className="mt-1 text-sm leading-6 text-muted">AI 辅助写作，但保留人的判断</p>
-          </div>
-        </div>
+      <section id="topics" className="scroll-mt-28 rounded-[4px] border border-line bg-white p-6">
+        <h2 className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-faint">EXPLORING / 正在探索</h2>
+        <p className="mt-2.5 text-sm leading-6 text-muted">AI 辅助写作，但保留人的判断</p>
         {tags.length > 0 && (
-          <div className="mt-5 flex flex-wrap gap-2 border-t border-line pt-5">
+          <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
             {tags.slice(0, 6).map((tag) => (
-              <Link key={tag.id} to={`/topics?tag=${encodeURIComponent(tag.name)}`} className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-xs text-muted hover:border-primary hover:text-primary [@media(pointer:coarse)]:min-h-11">
-                <Hash size={12} className="shrink-0" aria-hidden="true" />{tag.name}
+              <Link key={tag.id} to={`/topics?tag=${encodeURIComponent(tag.name)}`} className="inline-flex min-h-[27px] items-center rounded-full border border-[rgb(15_17_21/11%)] bg-transparent px-3 text-xs leading-none text-muted hover:border-[rgb(15_17_21/36%)] hover:bg-white hover:text-ink [@media(pointer:coarse)]:min-h-11">
+                {tag.name}
               </Link>
             ))}
           </div>
         )}
-        <Link to="/topics" className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm text-primary hover:text-primary-dark">查看全部专题标签 <ArrowRight size={16} aria-hidden="true" /></Link>
+        <Link to="/topics" className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm text-ink hover:text-primary">查看全部专题标签 <ArrowRight size={14} aria-hidden="true" /></Link>
       </section>
 
-      <section id="archive" className="scroll-mt-28 rounded-[14px] border border-line bg-white p-6">
-        <h2 className="flex items-center gap-2 font-semibold"><Archive size={23} weight="duotone" className="text-[#946530]" aria-hidden="true" />归档</h2>
-        <div className="mt-4 divide-y divide-line">
+      <section id="archive" className="scroll-mt-28 rounded-[4px] border border-line bg-white p-6">
+        <h2 className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-faint">ARCHIVE / 归档</h2>
+        <div className="mt-3 divide-y divide-line">
           {archiveRows.length > 0 ? archiveRows.map(([year, count]) => (
-            <div key={year} className="flex items-center justify-between py-4 first:pt-1 last:pb-0">
-              <span className="text-lg font-medium">{year}</span>
-              <span className="inline-flex items-center gap-2 text-sm text-muted">{count} 篇 <ArrowRight size={15} aria-hidden="true" /></span>
+            <div key={year} className="flex items-center justify-between py-3.5 first:pt-1 last:pb-0">
+              <span className="font-mono text-base font-medium">{year}</span>
+              <span className="inline-flex items-center gap-2 font-mono text-xs text-muted">{count} 篇 <ArrowRight size={13} aria-hidden="true" /></span>
             </div>
           )) : (
             <p className="py-3 text-sm text-muted">发布文章后将在这里形成时间线。</p>
           )}
         </div>
-        <Link to="/archive" className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm text-primary hover:text-primary-dark">查看完整月度归档 <ArrowRight size={16} aria-hidden="true" /></Link>
+        <Link to="/archive" className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm text-ink hover:text-primary">查看完整月度归档 <ArrowRight size={14} aria-hidden="true" /></Link>
       </section>
     </aside>
   )

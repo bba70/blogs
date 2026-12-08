@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useState } from 'react'
-import { Calendar, CaretDown, CaretUp, Clock, Hash, Notebook, PenNib, Sparkle } from '@/components/blogIcons'
+import { CaretDown, CaretUp, Notebook, Plus } from '@/components/blogIcons'
 import { Link, useSearchParams } from 'react-router'
 import { useEssayStore } from '@/stores/essayStore'
 import { useAuthStore } from '@/stores'
@@ -47,13 +47,14 @@ function EssayListItem({ post }: { post: Post }) {
           {expanded && <MarkdownRenderer content={post.content} />}
         </div>
         <div className="essay-list-item__meta">
-          <time dateTime={date}><Calendar size={14} aria-hidden="true" />{essayDate.format(new Date(date))}{post.status === 'draft' ? ' · 创建' : ''}</time>
-          <span className="essay-list-item__minutes"><Clock size={14} aria-hidden="true" />{minutes} 分钟阅读</span>
+          <time dateTime={date}>{essayDate.format(new Date(date))}{post.status === 'draft' ? ' · 创建' : ''}</time>
+          <span className="essay-list-item__sep" aria-hidden="true">/</span>
+          <span className="essay-list-item__minutes">{minutes} MIN</span>
           <div className="essay-list-item__tags">{post.tags.slice(0, 3).map((tag) => (
-            <Link key={tag} to={`/topics?tag=${encodeURIComponent(tag)}`} className="essay-list-item__tag"><Hash size={12} aria-hidden="true" />{tag}</Link>
+            <Link key={tag} to={`/topics?tag=${encodeURIComponent(tag)}`} className="essay-list-item__tag"><span className="essay-list-item__hash" aria-hidden="true">#</span>{tag}</Link>
           ))}</div>
           <button type="button" className="essay-expand" aria-expanded={expanded} aria-controls={contentId} onClick={() => setExpanded(!expanded)}>
-            {expanded ? '收起记录' : '展开记录'}{expanded ? <CaretUp size={14} aria-hidden="true" /> : <CaretDown size={14} aria-hidden="true" />}
+            {expanded ? '收起记录' : '展开记录'}{expanded ? <CaretUp size={13} aria-hidden="true" /> : <CaretDown size={13} aria-hidden="true" />}
           </button>
         </div>
       </div>
@@ -96,8 +97,15 @@ export default function EssayPage() {
       <header className="essay-hero">
         <div className="essay-shell">
           <div className="essay-hero__row">
-            <div><h1><span className="page-title-icon page-title-icon--green"><Notebook size={36} weight="duotone" aria-hidden="true" /></span>随笔</h1><p>不必成篇，记下此刻的想法。</p></div>
-            {authenticated && <Link to="/editor?kind=essay" className="essay-write"><PenNib size={16} aria-hidden="true" />写随笔</Link>}
+            <div>
+              <p className="essay-hero__eyebrow">INDEX / ESSAYS</p>
+              <h1>
+                <span>随笔</span>
+                <span className="essay-hero__sub" aria-hidden="true">Short notes &amp; fragments</span>
+              </h1>
+              <p className="essay-hero__desc">不必成篇，记下此刻的想法。</p>
+            </div>
+            {authenticated && <Link to="/editor?kind=essay" className="essay-write"><Plus size={15} className="essay-write__icon" aria-hidden="true" />写随笔</Link>}
           </div>
         </div>
       </header>
@@ -106,7 +114,7 @@ export default function EssayPage() {
         <main className="essay-main">
           <div className="essay-reading">
           <div className="essay-reading__heading">
-            <h2><Sparkle size={21} weight="duotone" aria-hidden="true" />{activeTag ? `${activeTag}下的记录` : '最近的记录'}</h2>
+            <h2><span className="section-accent-bar" aria-hidden="true" />{activeTag ? `${activeTag}下的记录` : '最近的记录'}</h2>
             <span className="essay-count">{loading ? '加载中…' : error ? '暂时无法获取篇数' : `${pagination?.total ?? 0} 篇随笔`}</span>
           </div>
 
@@ -119,7 +127,7 @@ export default function EssayPage() {
               posts.map((post) => <EssayListItem key={post.id} post={post} />)
             ) : (
               <div className="essay-state essay-empty">
-                <Notebook size={40} weight="duotone" className="essay-empty__icon" aria-hidden="true" />
+                <Notebook size={28} strokeWidth={1.35} className="essay-empty__icon" aria-hidden="true" />
                 <h2>{activeTag ? '这个标签下还没有记录' : page > 1 ? '这一页没有随笔' : '还没有随笔'}</h2>
                 <p>{activeTag ? '换一个标签，或查看全部随笔。' : page > 1 ? '回到第一页，继续翻阅已有的记录。' : authenticated ? '把此刻的想法记下来，留给以后的自己。' : '新的记录会在发布后出现在这里。'}</p>
                 {activeTag ? <button type="button" className="essay-write" onClick={() => selectTag()}>查看全部随笔</button>

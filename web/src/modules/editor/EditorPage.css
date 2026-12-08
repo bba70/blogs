@@ -2,7 +2,7 @@
 .editor-cover__preview { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .editor-cover__prompt { position: absolute; top: 12px; right: 12px; z-index: 1; padding: 5px 9px; border: 1px solid rgb(255 255 255 / 35%); border-radius: 6px; background: rgb(30 28 40 / 35%); font-size: 11px; }
 .editor-cover__actions { display: flex; gap: 12px; margin: 10px 14px 0; }
-.editor-cover__actions button { min-height: 40px; padding: 0 10px; border: 1px solid var(--color-line); border-radius: 6px; background: white; color: var(--color-primary); font-size: 12px; cursor: pointer; }
+.editor-cover__actions button { min-height: 40px; padding: 0 10px; border: 1px solid var(--color-line); border-radius: 4px; background: white; color: var(--color-ink); font-size: 12px; cursor: pointer; }
 .editor-cover__actions button:disabled { opacity: .5; cursor: wait; }
 .editor-cover__hint { margin: 10px 14px; color: var(--color-muted); font-size: 11px; line-height: 1.7; }
 .editor-cover__error { margin: 10px 14px; color: #b42318; font-size: 12px; line-height: 1.7; }
@@ -51,8 +51,8 @@
 }
 
 .editor-commandbar__identity > a:hover {
-  border-color: #aab0d4;
-  color: #5868b2;
+  border-color: var(--color-ink);
+  color: var(--color-ink);
 }
 
 .editor-commandbar__identity div {
@@ -112,8 +112,8 @@
 }
 
 .editor-status-dot--published {
-  background: #5868b2;
-  box-shadow: 0 0 0 3px rgb(88 104 178 / 14%);
+  background: var(--color-primary);
+  box-shadow: 0 0 0 3px rgb(217 56 41 / 16%);
 }
 
 .editor-error {
@@ -172,11 +172,11 @@
   width: 31px;
   height: 31px;
   place-items: center;
-  border: 1px solid #d9d7e3;
+  border: 1px solid var(--color-line);
   border-radius: 50%;
-  color: #5868b2;
-  background: #f3f2f8;
-  font-family: 'Songti SC', 'STSong', serif;
+  color: var(--color-ink);
+  background: var(--color-soft);
+  font-family: var(--font-serif);
   font-size: 0.82rem;
   font-weight: 700;
 }
@@ -259,17 +259,17 @@
 .editor-outline__empty { margin: 12px 4px 0; color: #92929a; font-size: .72rem; line-height: 1.8; }
 .editor-outline__list { max-height: 36vh; overflow-y: auto; list-style: none; margin: 12px 0 0; padding: 0; }
 .editor-outline__nav button { display: flex; width: 100%; min-height: 40px; align-items: baseline; gap: 8px; padding: 10px 12px; border: 0; border-radius: 6px; color: #666770; background: transparent; text-align: left; cursor: pointer; }
-.editor-outline__nav button:hover { color: #5868b2; background: #f5f5f9; }
+.editor-outline__nav button:hover { color: var(--color-ink); background: var(--color-soft); }
 .editor-outline__nav button:focus-visible,
-.editor-outline__cover:focus-visible { outline: 2px solid #5868b2; outline-offset: -2px; }
-.editor-outline__number { flex: 0 0 auto; color: #92929a; font-size: .63rem; }
+.editor-outline__cover:focus-visible { outline: 2px solid var(--color-ink); outline-offset: -2px; }
+.editor-outline__number { flex: 0 0 auto; color: var(--color-faint); font-family: var(--font-mono); font-size: .63rem; }
 .editor-outline__text { min-width: 0; font-size: .75rem; line-height: 1.65; overflow-wrap: anywhere; }
-.editor-cover--empty { min-height: 190px; background: #f5f5fa; color: #535c89; }
+.editor-cover--empty { min-height: 190px; background: var(--color-soft); color: var(--color-ink); }
 .editor-cover--empty::after { display: none; }
 .editor-cover--empty .editor-outline__cover-art { display: none; }
-.editor-cover--empty .editor-cover__prompt { top: 12px; background: white; border-color: #d9dced; }
+.editor-cover--empty .editor-cover__prompt { top: 12px; background: white; border-color: var(--color-line); }
 .editor-cover__invitation { position: relative; display: grid; justify-items: start; gap: 8px; margin: 32px 0 0; font-size: .8rem; font-weight: 600; }
-.editor-cover__description { color: #92929a; font-size: .68rem; font-weight: 400; }
+.editor-cover__description { color: var(--color-muted); font-size: .68rem; font-weight: 400; }
 
 .editor-outline__new {
   display: flex;
@@ -277,16 +277,16 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  border: 1px dashed #d7d7dc;
-  border-radius: 8px;
-  color: #73747d;
+  border: 1px dashed var(--color-line-strong);
+  border-radius: 4px;
+  color: var(--color-muted);
   background: rgb(255 255 255 / 55%);
   font-size: 0.78rem;
 }
 
 .editor-outline__new:hover {
-  border-color: #9da5cc;
-  color: #5868b2;
+  border-color: var(--color-ink);
+  color: var(--color-ink);
 }
 
 .editor-outline__hint {
@@ -371,9 +371,10 @@
 
 .editor-preview__label {
   margin: 0 0 38px;
-  color: #5868b2;
+  color: var(--color-primary);
+  font-family: var(--font-mono);
   font-size: 0.7rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.14em;
 }
 
@@ -452,17 +453,17 @@
 }
 
 .editor-button--outline:hover {
-  border-color: #aab0d4;
-  color: #5868b2;
+  border-color: var(--color-ink);
+  color: var(--color-ink);
 }
 
 .editor-button--primary {
   color: #fff;
-  background: #5868b2;
+  background: var(--color-ink);
 }
 
 .editor-button--primary:hover:not(:disabled) {
-  background: #46569f;
+  background: var(--color-ink-hover);
 }
 
 .editor-settings__panel {
@@ -585,19 +586,19 @@
 }
 
 .editor-setting-choices button:hover {
-  border-color: #b9bce0;
-  color: #55565f;
+  border-color: var(--color-line-strong);
+  color: var(--color-ink);
 }
 
 .editor-setting-choices button[aria-pressed='true'] {
-  border-color: #5868b2;
-  color: #5868b2;
-  background: #f4f5fc;
+  border-color: var(--color-ink);
+  color: #ffffff;
+  background: var(--color-ink);
   font-weight: 600;
 }
 
 .editor-setting-choices button:focus-visible {
-  outline: 2px solid #5868b2;
+  outline: 2px solid var(--color-ink);
   outline-offset: 2px;
 }
 
@@ -612,7 +613,7 @@
   display: flex;
   gap: 10px;
   padding: 16px;
-  color: #5868b2;
+  color: var(--color-primary);
 }
 
 .editor-settings__tip div {

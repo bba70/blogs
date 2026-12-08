@@ -115,11 +115,12 @@ type UpdatePostReq struct {
 }
 
 type ListPostsReq struct {
-	Page    int    `json:"page"`
-	PerPage int    `json:"per_page"`
-	Status  string `json:"status"`
-	Kind    string `json:"kind"`
-	Tag     string `json:"tag"`
+	Page             int    `json:"page"`
+	PerPage          int    `json:"per_page"`
+	Status           string `json:"status"`
+	Kind             string `json:"kind"`
+	Tag              string `json:"tag"`
+	OrderByPublished bool   `json:"-"`
 }
 
 // ValidationError 表示请求参数校验失败，由 handler 映射为 400。

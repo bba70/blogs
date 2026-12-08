@@ -21,4 +21,5 @@ func RegisterRoutes(r chi.Router, h *Handler, ownerOnly func(http.Handler) http.
 		})
 	})
 	r.Get("/tags", h.ListTags)
+	r.Get("/rss.xml", h.RSS)
 }

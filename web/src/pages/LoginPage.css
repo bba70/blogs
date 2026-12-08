@@ -7,8 +7,8 @@
   padding: 64px 20px;
   background:
     linear-gradient(rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.96)),
-    repeating-linear-gradient(90deg, transparent 0 47px, rgba(88, 104, 178, 0.05) 48px),
-    repeating-linear-gradient(0deg, transparent 0 47px, rgba(88, 104, 178, 0.05) 48px);
+    repeating-linear-gradient(90deg, transparent 0 47px, rgba(15, 17, 21, 0.04) 48px),
+    repeating-linear-gradient(0deg, transparent 0 47px, rgba(15, 17, 21, 0.04) 48px);
 }
 
 .owner-login-page__glow {
@@ -17,7 +17,7 @@
   left: 50%;
   width: min(760px, 90vw);
   height: 420px;
-  background: radial-gradient(circle, rgba(119, 132, 202, 0.18), transparent 68%);
+  background: radial-gradient(circle, rgba(230, 232, 238, 0.65), transparent 68%);
   filter: blur(36px);
   transform: translateX(-50%);
 }
@@ -25,11 +25,11 @@
 .owner-login-card {
   position: relative;
   width: min(100%, 460px);
-  padding: 48px;
-  background: rgba(255, 255, 255, 0.94);
-  border: 1px solid #e2e1e7;
-  border-radius: 16px;
-  box-shadow: 0 28px 80px rgba(35, 33, 47, 0.1);
+  padding: 46px;
+  background: var(--color-canvas);
+  border: 1px solid var(--color-line);
+  border-radius: 4px;
+  box-shadow: 0 20px 60px rgba(15, 17, 21, 0.07);
 }
 
 .owner-login-card__mark {
@@ -44,29 +44,35 @@
 .owner-login-card__mark span {
   width: 7px;
   height: 7px;
-  background: #4e4b55;
-  border-radius: 2px;
+  background: var(--color-ink);
+  border-radius: 1px;
+}
+
+.owner-login-card__mark span:last-child {
+  background: var(--color-primary);
 }
 
 .owner-login-card__eyebrow {
   margin: 0 0 10px;
-  color: #5868b2;
+  color: var(--color-primary);
+  font-family: var(--font-mono);
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.18em;
 }
 
 .owner-login-card h1 {
   margin: 0;
-  color: #1c1b20;
-  font-size: clamp(2rem, 7vw, 2.8rem);
+  color: var(--color-ink);
+  font-size: clamp(2rem, 7vw, 2.7rem);
+  font-weight: 700;
   line-height: 1.1;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.045em;
 }
 
 .owner-login-card__intro {
   margin: 18px 0 30px;
-  color: #74717a;
+  color: var(--color-muted);
   font-size: 0.92rem;
   line-height: 1.8;
 }
@@ -77,53 +83,54 @@
 }
 
 .owner-login-form label {
-  color: #3d3a43;
+  color: var(--color-ink);
   font-size: 0.84rem;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .owner-login-form input {
   width: 100%;
-  min-height: 50px;
-  padding: 0 15px;
-  color: #202027;
-  background: #fbfbfc;
-  border: 1px solid #d9d7df;
-  border-radius: 9px;
+  min-height: 48px;
+  padding: 0 14px;
+  color: var(--color-ink);
+  background: var(--color-soft);
+  border: 1px solid var(--color-line);
+  border-radius: 4px;
   outline: none;
-  transition: border-color 160ms ease, box-shadow 160ms ease;
+  transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
 }
 
 .owner-login-form input:focus {
-  border-color: #6574bb;
-  box-shadow: 0 0 0 4px rgba(88, 104, 178, 0.12);
+  border-color: var(--color-ink);
+  background: var(--color-canvas);
+  box-shadow: 0 0 0 3px rgba(15, 17, 21, 0.08);
 }
 
 .owner-login-form input[aria-invalid="true"] {
-  border-color: #c76565;
+  border-color: var(--color-primary);
 }
 
 .owner-login-form__error {
   margin: 0;
-  color: #b34b4b;
+  color: var(--color-primary-dark);
   font-size: 0.82rem;
   line-height: 1.5;
 }
 
 .owner-login-form button {
-  min-height: 50px;
+  min-height: 48px;
   margin-top: 6px;
   color: #fff;
-  font-weight: 700;
-  background: #5868b2;
+  font-weight: 600;
+  background: var(--color-ink);
   border: 0;
-  border-radius: 9px;
+  border-radius: 4px;
   cursor: pointer;
-  transition: background-color 160ms ease, transform 160ms ease;
+  transition: background-color 150ms ease, transform 150ms ease;
 }
 
 .owner-login-form button:hover:not(:disabled) {
-  background: #46569f;
+  background: var(--color-ink-hover);
   transform: translateY(-1px);
 }
 
@@ -137,12 +144,12 @@
   align-items: center;
   gap: 7px;
   margin-top: 28px;
-  color: #73717a;
+  color: var(--color-muted);
   font-size: 0.82rem;
 }
 
 .owner-login-card__back:hover {
-  color: #5868b2;
+  color: var(--color-ink);
 }
 
 @media (max-width: 520px) {

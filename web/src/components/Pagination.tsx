@@ -23,12 +23,12 @@ export default function Pagination({ page, perPage, total, label = '文章分页
         type="button"
         onClick={() => onPageChange(page - 1)}
         disabled={disabled || page <= 1}
-        className="min-h-11 rounded-[10px] border border-line bg-white px-4 text-sm text-muted hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-40"
+        className="min-h-11 rounded-[3px] border border-line bg-canvas px-4 text-sm text-muted transition-colors hover:border-ink hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
       >
         上一页
       </button>
       {items.map((currentPage) => typeof currentPage === 'string' ? (
-        <span key={currentPage} aria-hidden="true" className="px-1 text-muted">…</span>
+        <span key={currentPage} aria-hidden="true" className="px-1 text-faint">…</span>
       ) : (
         <button
           type="button"
@@ -37,8 +37,8 @@ export default function Pagination({ page, perPage, total, label = '文章分页
           aria-label={`第 ${currentPage} 页`}
           onClick={() => onPageChange(currentPage)}
           aria-current={currentPage === page ? 'page' : undefined}
-          className={`min-h-11 min-w-11 rounded-[10px] border px-3 text-sm ${
-            currentPage === page ? 'border-primary bg-primary text-white' : 'border-line bg-white text-muted hover:border-primary hover:text-primary'
+          className={`min-h-11 min-w-11 rounded-[3px] border px-3 font-mono text-sm tabular-nums transition-colors ${
+            currentPage === page ? 'border-ink bg-ink text-white' : 'border-line bg-canvas text-muted hover:border-ink hover:text-ink'
           }`}
         >
           {currentPage}
@@ -48,11 +48,11 @@ export default function Pagination({ page, perPage, total, label = '文章分页
         type="button"
         onClick={() => onPageChange(page + 1)}
         disabled={disabled || page >= totalPages}
-        className="min-h-11 rounded-[10px] border border-line bg-white px-4 text-sm text-muted hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-40"
+        className="min-h-11 rounded-[3px] border border-line bg-canvas px-4 text-sm text-muted transition-colors hover:border-ink hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
       >
         下一页
       </button>
-      <span className="text-xs text-muted">第 {page} / {totalPages} 页 · 共 {total} 篇</span>
+      <span className="font-mono text-xs text-faint tabular-nums">第 {page} / {totalPages} 页 · 共 {total} 篇</span>
     </nav>
   )
 }

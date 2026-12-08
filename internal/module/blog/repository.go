@@ -63,6 +63,10 @@ func (r *Repository) ListPosts(ctx context.Context, req ListPostsReq) ([]Post, i
 	}
 
 	offset := (req.Page - 1) * req.PerPage
+	order := "p.created_at DESC"
+	if req.OrderByPublished {
+		order = "COALESCE(p.published_at, p.created_at) DESC, p.id DESC"
+	}
 	querySQL := fmt.Sprintf(`SELECT p.id, p.title, p.slug, p.content, p.summary, p.cover_url, p.status,
 		p.kind, p.created_at, p.updated_at, p.published_at,
 		COALESCE(array_agg(t.name) FILTER (WHERE t.name IS NOT NULL), '{}') AS tags
@@ -71,8 +75,8 @@ func (r *Repository) ListPosts(ctx context.Context, req ListPostsReq) ([]Post, i
 		LEFT JOIN tags t ON t.id = pt.tag_id
 		%s
 		GROUP BY p.id
-		ORDER BY p.created_at DESC
-		LIMIT $%d OFFSET $%d`, whereClause, argIdx, argIdx+1)
+		ORDER BY %s
+		LIMIT $%d OFFSET $%d`, whereClause, order, argIdx, argIdx+1)
 
 	args = append(args, req.PerPage, offset)
 

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useParams, Link } from 'react-router'
 import { useAuthStore, usePostStore } from '@/stores'
 import LoadingSpinner from '@/components/LoadingSpinner'
@@ -7,6 +7,9 @@ import MarkdownRenderer from '@/modules/editor/MarkdownRenderer'
 import ReadingProgress from '@/components/ReadingProgress'
 import PostCover from '@/components/PostCover'
 import PostOutline from '@/components/PostOutline'
+import RelatedPosts from '@/components/RelatedPosts'
+import BackToTop from '@/components/BackToTop'
+import { Check, LinkSimple, Rss } from '@/components/blogIcons'
 import './PostDetailPage.css'
 
 function readingMinutes(content: string) {
@@ -28,9 +31,26 @@ function formatDate(value: string) {
 
 export default function PostDetailPage() {
   const contentRef = useRef<HTMLDivElement>(null)
+  const copyTimerRef = useRef<number | null>(null)
+  const [linkCopied, setLinkCopied] = useState(false)
   const { slug } = useParams<{ slug: string }>()
   const { currentPost, loading, error, fetchPost } = usePostStore()
   const authenticated = useAuthStore((state) => state.authenticated)
+
+  useEffect(() => () => {
+    if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current)
+  }, [])
+
+  async function handleCopyLink() {
+    try {
+      await navigator.clipboard.writeText(window.location.href)
+      setLinkCopied(true)
+      if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current)
+      copyTimerRef.current = window.setTimeout(() => setLinkCopied(false), 1800)
+    } catch {
+      setLinkCopied(false)
+    }
+  }
 
   useLayoutEffect(() => {
     // Route navigation keeps the list's scroll offset; start each article at its header.
@@ -82,15 +102,12 @@ export default function PostDetailPage() {
           </div>
 
           <div className="post-detail-hero__content">
-            <div className="post-detail-hero__tags">
-              {currentPost.status === 'draft' && <span className="post-detail-hero__draft">草稿</span>}
-              {currentPost.kind === 'essay' && (
-                <span className="post-detail-hero__draft">随笔</span>
-              )}
-              {(isEssay ? currentPost.tags.slice(0, 4) : currentPost.tags).map((tag) => (
-                <Link key={tag} to={`/topics?tag=${encodeURIComponent(tag)}`}>#{tag}</Link>
-              ))}
-            </div>
+            {(currentPost.status === 'draft' || isEssay) && (
+              <div className="post-detail-hero__tags">
+                {currentPost.status === 'draft' && <span className="post-detail-hero__draft">草稿</span>}
+                {isEssay && <span className="post-detail-hero__draft">随笔</span>}
+              </div>
+            )}
             <h1>{currentPost.title}</h1>
             {currentPost.summary && <p className="post-detail-hero__summary">{currentPost.summary}</p>}
             <div className="post-detail-hero__meta">
@@ -107,26 +124,54 @@ export default function PostDetailPage() {
       <div className="post-detail-shell post-detail-layout">
         {!isEssay && <PostOutline key={currentPost.slug} contentRef={contentRef} content={currentPost.content} />}
         <div className="post-detail-content-card">
-          {!isEssay && currentPost.summary && (
-            <aside className="post-detail-lead" aria-label="文章摘要">
-              <span>摘要</span>
-              <p>{currentPost.summary}</p>
-            </aside>
-          )}
-
           <div ref={contentRef} className="post-detail-markdown">
             <MarkdownRenderer content={currentPost.content} />
           </div>
 
+          {currentPost.tags.length > 0 && (
+            <nav className="post-detail-tags" aria-label={`${contentLabel}标签`}>
+              {currentPost.tags.map((tag) => (
+                <Link key={tag} to={`/topics?tag=${encodeURIComponent(tag)}`} className="post-detail-tag">
+                  <span>{tag}</span>
+                </Link>
+              ))}
+            </nav>
+          )}
+
           <footer className="post-detail-footer">
-            <div>
+            <div className="post-detail-footer__updated">
               <span>最后更新</span>
               <time dateTime={currentPost.updated_at}>{formatDate(currentPost.updated_at)}</time>
             </div>
-            {authenticated && <Link to={`/editor/${encodeURIComponent(currentPost.slug)}`}>编辑{contentLabel}</Link>}
+            <div className="post-detail-footer__actions">
+              <button
+                type="button"
+                className="post-detail-footer__action"
+                data-copied={linkCopied ? 'true' : undefined}
+                onClick={() => void handleCopyLink()}
+              >
+                {linkCopied ? <Check size={15} aria-hidden="true" /> : <LinkSimple size={15} aria-hidden="true" />}
+                <span>{linkCopied ? '已复制链接' : '复制链接'}</span>
+              </button>
+              {!isEssay && (
+                <a href="/api/v1/rss.xml" className="post-detail-footer__action">
+                  <Rss size={15} aria-hidden="true" />
+                  <span>RSS</span>
+                </a>
+              )}
+              {authenticated && (
+                <Link to={`/editor/${encodeURIComponent(currentPost.slug)}`} className="post-detail-footer__action post-detail-footer__edit">
+                  编辑{contentLabel}
+                </Link>
+              )}
+            </div>
           </footer>
+
+          {!isEssay && <RelatedPosts currentSlug={currentPost.slug} tags={currentPost.tags} />}
         </div>
       </div>
+
+      <BackToTop />
     </article>
   )
 }

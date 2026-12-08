@@ -4,16 +4,31 @@ import { AnimatePresence, LayoutGroup, LazyMotion, useIsPresent, useReducedMotio
 import * as motion from 'motion/react-m'
 import { useAuthStore, usePostStore } from '@/stores'
 import { useMomentSettings } from '@/stores/momentSettingsStore'
-import { Archive, ArrowUpRight, BookOpen, Clock, Hash, Notebook, UserCircle } from './blogIcons'
+import {
+  ArrowUpRight,
+  BookOpen,
+  CaretDown,
+  Clock,
+  DotsThree,
+  Flask,
+  MagnifyingGlass,
+  Notebook,
+  Plus,
+  Rss,
+  UserCircle,
+  Users,
+} from './blogIcons'
 
-// section 仅用于首页滚动高亮，指向独立页面的项不参与。
-const allNavItems = [
-  { label: '文章', to: '/blog', section: 'articles', icon: BookOpen },
-  { label: '随笔', to: '/essays', section: undefined, icon: Notebook },
-  { label: '动态', to: '/moments', section: undefined, icon: Clock },
-  { label: '专题', to: '/topics', section: undefined, icon: Hash },
-  { label: '归档', to: '/archive', section: 'archive', icon: Archive },
-  { label: '关于', to: '/#about', section: 'about', icon: UserCircle },
+const primaryNavCatalog = [
+  { label: '文章', to: '/blog', icon: BookOpen },
+  { label: '动态', to: '/moments', icon: Clock },
+  { label: '随笔', to: '/essays', icon: Notebook },
+  { label: '试验田', to: '/lab', icon: Flask },
+]
+
+const exploreNavItems = [
+  { label: '友链', to: '/friends', desc: '独立博客与邻居', icon: Users },
+  { label: '关于', to: '/about', desc: '作者、理念与站点', icon: UserCircle },
 ]
 
 const loadMotionFeatures = () => import('./headerMotionFeatures').then((module) => module.default)
@@ -52,20 +67,25 @@ export default function Header() {
   const [searchParams] = useSearchParams()
   const [searchOpen, setSearchOpen] = useState(Boolean(searchParams.get('q')))
   const [menuOpen, setMenuOpen] = useState(false)
+  const [exploreOpen, setExploreOpen] = useState(false)
+  const [ownerMenuOpen, setOwnerMenuOpen] = useState(false)
   const [query, setQuery] = useState(searchParams.get('q') ?? '')
-  const [activeHash, setActiveHash] = useState(location.hash || '#home')
   const [previewNav, setPreviewNav] = useState<string | null>(null)
   const reducedMotion = useReducedMotion()
   const searchInputRef = useRef<HTMLInputElement>(null)
   const searchButtonRef = useRef<HTMLButtonElement>(null)
   const menuButtonRef = useRef<HTMLButtonElement>(null)
+  const exploreRef = useRef<HTMLDivElement>(null)
+  const ownerMenuRef = useRef<HTMLDivElement>(null)
   const { authenticated, logout } = useAuthStore()
   const momentsPublic = useMomentSettings((state) => state.isPublic)
-  const navItems = allNavItems.filter((item) => {
+
+  const primaryItems = primaryNavCatalog.filter((item) => {
     if (item.to === '/essays') return authenticated
     if (item.to === '/moments') return authenticated || momentsPublic
     return true
   })
+  const mobileNavItems = [...primaryItems, ...exploreNavItems]
 
   useEffect(() => {
     if (searchOpen) searchInputRef.current?.focus()
@@ -78,73 +98,68 @@ export default function Header() {
         if (document.activeElement?.closest('.mobile-navigation')) menuButtonRef.current?.focus()
         setSearchOpen(false)
         setMenuOpen(false)
+        setExploreOpen(false)
+        setOwnerMenuOpen(false)
       }
 
       if (event.key === '/' && !isEditableTarget(event.target)) {
         event.preventDefault()
         setMenuOpen(false)
+        setExploreOpen(false)
+        setOwnerMenuOpen(false)
         setSearchOpen(true)
       }
     }
 
+    function handlePointerDown(event: PointerEvent) {
+      if (!(event.target instanceof Node)) return
+      if (exploreRef.current && !exploreRef.current.contains(event.target)) setExploreOpen(false)
+      if (ownerMenuRef.current && !ownerMenuRef.current.contains(event.target)) setOwnerMenuOpen(false)
+    }
+
     window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
+    window.addEventListener('pointerdown', handlePointerDown)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+      window.removeEventListener('pointerdown', handlePointerDown)
+    }
   }, [])
 
-  useEffect(() => {
-    if (location.pathname !== '/') return
-
-    const sections = ['home', ...allNavItems.flatMap((item) => item.section ? [item.section] : [])]
-      .map((id) => document.getElementById(id))
-      .filter((section): section is HTMLElement => Boolean(section))
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0]
-        if (visible) setActiveHash(`#${visible.target.id}`)
-      },
-      { rootMargin: '-18% 0px -62% 0px', threshold: [0, 0.1, 0.5] },
-    )
-
-    sections.forEach((section) => observer.observe(section))
-    return () => observer.disconnect()
-  }, [location.pathname])
+  function closeAllMenus() {
+    setMenuOpen(false)
+    setSearchOpen(false)
+    setExploreOpen(false)
+    setOwnerMenuOpen(false)
+  }
 
   function handleSearch(event: FormEvent) {
     event.preventDefault()
     const value = query.trim()
     setSearchOpen(false)
-    setActiveHash('#articles')
     navigate(value ? `/blog?q=${encodeURIComponent(value)}` : '/blog')
   }
 
   async function handleLogout() {
     await logout()
-    setMenuOpen(false)
-    setSearchOpen(false)
+    closeAllMenus()
     navigate('/')
   }
 
-  function isNavItemActive(item: (typeof allNavItems)[number]) {
-    if (item.to === '/topics') return location.pathname === '/topics'
-    if (item.to === '/archive') return location.pathname === '/archive'
-    if (item.to === '/essays') return location.pathname === '/essays' || detailIsEssay
-    if (item.to === '/moments') return location.pathname === '/moments' || location.pathname.startsWith('/moments/')
-    if (item.to === '/blog') {
-      return location.pathname === '/blog'
-        || (location.pathname.startsWith('/posts/') && !detailIsEssay)
-        || (location.pathname === '/' && (activeHash === '#articles' || activeHash === '#home'))
+  function isRouteActive(to: string) {
+    if (to === '/essays') return location.pathname === '/essays' || detailIsEssay
+    if (to === '/moments') return location.pathname === '/moments' || location.pathname.startsWith('/moments/')
+    if (to === '/blog') {
+      return location.pathname === '/blog' || (location.pathname.startsWith('/posts/') && !detailIsEssay)
     }
-
-    return location.pathname === '/' && activeHash === `#${item.section}`
+    return location.pathname === to
   }
+
+  const exploreActive = exploreNavItems.some((item) => isRouteActive(item.to))
 
   const searchPanel = searchOpen && (
     <SearchPanel key="search" onSubmit={handleSearch}>
       <label className="sr-only" htmlFor="site-search">搜索文章</label>
-      <span className="search-icon" aria-hidden="true" />
+      <MagnifyingGlass className="site-search__icon" size={16} aria-hidden="true" />
       <input
         id="site-search"
         ref={searchInputRef}
@@ -164,52 +179,80 @@ export default function Header() {
         <div className="site-header__rules" aria-hidden="true" />
         <div className="site-header__inner">
           <Link
-            to="/#home"
+            to="/"
             className="site-brand"
             aria-label="逃跑计划首页"
             title="返回主页"
-            onClick={(event) => {
-              setActiveHash('#home')
-              setMenuOpen(false)
-              setSearchOpen(false)
-
-              if (location.pathname === '/') {
-                event.preventDefault()
-                if (location.search || location.hash !== '#home') navigate('/#home')
-                document.getElementById('home')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-              }
-            }}
+            onClick={closeAllMenus}
           >
             <span className="site-brand__tracks" aria-hidden="true" />
             <span className="site-brand__name">逃跑计划</span>
           </Link>
 
-          <LayoutGroup id="header-navigation">
-            <nav
-              className="site-nav"
-              aria-label="主导航"
-              onMouseLeave={() => setPreviewNav(null)}
-              onBlur={(event) => {
-                if (!event.currentTarget.contains(event.relatedTarget)) setPreviewNav(null)
-              }}
-            >
-              {navItems.map((item) => {
-                const active = isNavItemActive(item)
-                return (
-                  <Link
-                    key={item.to}
-                    to={item.to}
-                    className="site-nav__link"
-                    aria-current={active ? 'location' : undefined}
-                    onMouseEnter={() => setPreviewNav(item.to)}
-                    onFocus={() => setPreviewNav(item.to)}
+          <div className="site-header__right">
+            <LayoutGroup id="header-navigation">
+              <nav
+                className="site-nav"
+                aria-label="主导航"
+                onMouseLeave={() => setPreviewNav(null)}
+                onBlur={(event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget)) setPreviewNav(null)
+                }}
+              >
+                {primaryItems.map((item) => {
+                  const active = isRouteActive(item.to)
+                  return (
+                    <Link
+                      key={item.to}
+                      to={item.to}
+                      className="site-nav__link"
+                      aria-current={active ? 'location' : undefined}
+                      onMouseEnter={() => setPreviewNav(item.to)}
+                      onFocus={() => setPreviewNav(item.to)}
+                      onClick={closeAllMenus}
+                    >
+                      {item.label}
+                      {(previewNav ? previewNav === item.to : active) && (
+                        <motion.span
+                          className="site-nav__indicator"
+                          aria-hidden="true"
+                          layoutId={reducedMotion ? undefined : 'nav-indicator'}
+                          transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                        />
+                      )}
+                    </Link>
+                  )
+                })}
+
+                <div
+                  ref={exploreRef}
+                  className="site-nav__dropdown"
+                  data-open={exploreOpen ? 'true' : undefined}
+                  onMouseEnter={() => {
+                    setPreviewNav('explore')
+                    setExploreOpen(true)
+                  }}
+                  onMouseLeave={() => setExploreOpen(false)}
+                  onBlur={(event) => {
+                    if (!event.currentTarget.contains(event.relatedTarget)) setExploreOpen(false)
+                  }}
+                >
+                  <button
+                    type="button"
+                    className="site-nav__link site-nav__trigger"
+                    aria-expanded={exploreOpen}
+                    aria-haspopup="menu"
+                    aria-current={exploreActive ? 'location' : undefined}
+                    onFocus={() => setPreviewNav('explore')}
                     onClick={() => {
-                      if (item.section) setActiveHash(`#${item.section}`)
+                      setOwnerMenuOpen(false)
                       setSearchOpen(false)
+                      setExploreOpen((open) => !open)
                     }}
                   >
-                    <item.icon className="site-nav__icon" size={18} weight="duotone" aria-hidden="true" />{item.label}
-                    {(previewNav ? previewNav === item.to : active) && (
+                    <span>探索</span>
+                    <CaretDown className="site-nav__caret" size={13} aria-hidden="true" />
+                    {(previewNav ? previewNav === 'explore' : exploreActive) && (
                       <motion.span
                         className="site-nav__indicator"
                         aria-hidden="true"
@@ -217,37 +260,103 @@ export default function Header() {
                         transition={{ type: 'spring', stiffness: 420, damping: 34 }}
                       />
                     )}
-                  </Link>
-                )
-              })}
-            </nav>
-          </LayoutGroup>
+                  </button>
 
-          <div className="site-header__actions">
-            {authenticated && (
-              <div className="site-header__owner-actions" aria-label="作者操作">
-                <Link to="/editor" onClick={() => setMenuOpen(false)}>写作</Link>
-                <button type="button" onClick={() => void handleLogout()}>退出</button>
-              </div>
-            )}
+                  <div className="site-nav__menu" role="menu" aria-label="探索导航">
+                    {exploreNavItems.map((item) => {
+                      const active = isRouteActive(item.to)
+                      return (
+                        <Link
+                          key={item.to}
+                          to={item.to}
+                          role="menuitem"
+                          className="site-nav__menu-item"
+                          aria-current={active ? 'page' : undefined}
+                          onClick={closeAllMenus}
+                        >
+                          <span className="site-nav__menu-bar" aria-hidden="true" />
+                          <span className="site-nav__menu-copy">
+                            <strong>{item.label}</strong>
+                            <span>{item.desc}</span>
+                          </span>
+                        </Link>
+                      )
+                    })}
+                  </div>
+                </div>
+              </nav>
+            </LayoutGroup>
+
+            <span className="site-header__divider" aria-hidden="true" />
+
+            <div className="site-header__actions">
             <button
               ref={searchButtonRef}
               type="button"
               onClick={() => {
                 setMenuOpen(false)
+                setExploreOpen(false)
+                setOwnerMenuOpen(false)
                 setSearchOpen((open) => !open)
               }}
-              className="site-header__icon-button"
+              className="site-header__search-trigger"
               aria-label={searchOpen ? '关闭搜索' : '搜索文章，快捷键斜杠'}
               aria-expanded={searchOpen}
             >
-              <span className="search-icon" aria-hidden="true" />
+              <MagnifyingGlass size={14} aria-hidden="true" />
+              <span className="site-header__search-label">搜索</span>
+              <kbd className="site-header__search-kbd" aria-hidden="true">/</kbd>
             </button>
+
+            {authenticated ? (
+              <div className="site-header__owner-group">
+                <Link to="/editor" className="site-header__write" onClick={closeAllMenus}>
+                  <Plus size={14} aria-hidden="true" />
+                  <span>写作</span>
+                </Link>
+                <div
+                  ref={ownerMenuRef}
+                  className="site-owner-menu"
+                  data-open={ownerMenuOpen ? 'true' : undefined}
+                >
+                  <button
+                    type="button"
+                    className="site-header__icon-button"
+                    aria-label="更多作者操作"
+                    aria-expanded={ownerMenuOpen}
+                    aria-haspopup="menu"
+                    onClick={() => {
+                      setSearchOpen(false)
+                      setExploreOpen(false)
+                      setOwnerMenuOpen((open) => !open)
+                    }}
+                  >
+                    <DotsThree size={16} aria-hidden="true" />
+                  </button>
+                  <div className="site-owner-menu__panel" role="menu" aria-label="作者操作菜单">
+                    <Link to="/admin/import" role="menuitem" onClick={closeAllMenus}>导入 Markdown</Link>
+                    <button type="button" role="menuitem" className="site-owner-menu__danger" onClick={() => void handleLogout()}>退出登录</button>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <a
+                href="/api/v1/rss.xml"
+                className="site-header__icon-button site-header__rss"
+                aria-label="RSS 订阅"
+                title="RSS 订阅"
+              >
+                <Rss size={15} aria-hidden="true" />
+              </a>
+            )}
+
             <button
               ref={menuButtonRef}
               type="button"
               onClick={() => {
                 setSearchOpen(false)
+                setExploreOpen(false)
+                setOwnerMenuOpen(false)
                 setMenuOpen((open) => !open)
               }}
               className="site-header__menu-button"
@@ -258,6 +367,7 @@ export default function Header() {
               <span aria-hidden="true" />
               <span aria-hidden="true" />
             </button>
+          </div>
           </div>
 
           <AnimatePresence initial={false}>{searchPanel}</AnimatePresence>
@@ -273,28 +383,30 @@ export default function Header() {
           animate={{ opacity: menuOpen ? 1 : 0, y: reducedMotion || menuOpen ? 0 : -8 }}
           transition={{ duration: reducedMotion ? 0 : 0.2 }}
         >
-          {navItems.map((item, index) => (
+          {mobileNavItems.map((item, index) => (
             <Link
               key={item.to}
               to={item.to}
               className="mobile-navigation__link"
-              aria-current={isNavItemActive(item) ? 'location' : undefined}
-              onClick={() => {
-                if (item.section) setActiveHash(`#${item.section}`)
-                setMenuOpen(false)
-              }}
+              aria-current={isRouteActive(item.to) ? 'location' : undefined}
+              onClick={closeAllMenus}
             >
               <span className="mobile-navigation__index" aria-hidden="true">0{index + 1}</span>
-              <span className="mobile-navigation__label"><item.icon size={20} weight="duotone" aria-hidden="true" />{item.label}</span>
-              <ArrowUpRight size={17} aria-hidden="true" />
+              <span className="mobile-navigation__label"><item.icon size={16} aria-hidden="true" />{item.label}</span>
+              <ArrowUpRight size={15} aria-hidden="true" />
             </Link>
           ))}
           {authenticated && (
             <>
+              <Link to="/admin/import" className="mobile-navigation__link mobile-navigation__owner-link" onClick={closeAllMenus}>
+                <span className="mobile-navigation__index" aria-hidden="true">工具</span>
+                导入 Markdown
+                <ArrowUpRight size={15} aria-hidden="true" />
+              </Link>
               <Link
                 to="/editor"
                 className="mobile-navigation__link mobile-navigation__owner-link"
-                onClick={() => setMenuOpen(false)}
+                onClick={closeAllMenus}
               >
                 <span className="mobile-navigation__index" aria-hidden="true">作者</span>
                 新建文章

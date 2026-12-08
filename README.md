@@ -30,3 +30,15 @@ Images are stored in `uploads/` under the repository root when running the backe
 The upload endpoint requires author authentication. Uploaded images have public URLs and are not private draft attachments. Removing or replacing a cover removes its article reference; existing files are retained. Local storage implements a small storage interface that can later be replaced with object storage.
 
 After updating an already running backend, restart it to load the upload routes and run the new cover-field migration. For Docker, rebuild using the usual startup script. Both platform scripts use the same Compose configuration.
+
+## 本地 Markdown / 微信调试包导入
+
+作者登录后访问 `/admin/import`，或使用作者菜单中的“导入”。支持 UTF-8 `.md` 和包含 `article.md`、`manifest.json`、`assets/` 的 v1 插件调试 ZIP。
+
+流程是上传预检 → 检查标题、正文、图片和警告 → 确认 → 打开新的 article 草稿。预检不会创建文章；确认不会发表或覆盖现有文章。包内图片与封面转存为博客资源；外链图片须显式确认保留，服务端不会抓取任意外部地址。单独 Markdown 缺少相对图片时会阻断确认。
+
+正文最多 2 MiB，包最多 50 MiB、100 个文件和 30 张图；图片沿用 5 MiB、2000 万像素及 JPEG/PNG/GIF 边界。预检一小时后失效，过期暂存数据定期清理；重复确认返回已有草稿。来源声明显示为未核实，不冒充已验证的公众号来源映射。
+
+接口为 `POST /api/v1/imports/markdown/preview`（multipart `file`）、`POST /api/v1/imports/markdown/{id}/confirm`、`GET /api/v1/imports/markdown/{id}` 及受作者鉴权的预览图片接口。沿用现有作者 Cookie 与 OriginGuard，尚未提供 Android Bearer 登录。
+
+同步任务、执行器与浏览器所有权代码仍在实施中；`SYNC_ENABLED` 默认关闭，独立 worker listener 只允许绑定 loopback/私网地址且必须使用独立凭据。本地 ZIP 导出与导入不依赖启用该 worker listener，不代表插件引擎、自动调度或服务器验收已完成。

@@ -1,0 +1,287 @@
+.friends-page {
+  min-height: calc(100vh - var(--header-height));
+  background: var(--color-canvas);
+}
+
+.friends-shell {
+  width: min(100% - 40px, 1280px);
+  margin-inline: auto;
+}
+
+.friends-hero {
+  padding: 56px 0 34px;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.friends-hero__eyebrow {
+  margin: 0 0 12px;
+  color: var(--color-faint);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.friends-hero h1 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px 18px;
+  margin: 0;
+  color: var(--color-ink);
+  font-size: clamp(2.4rem, 4.4vw, 3.6rem);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+}
+
+.friends-hero__sub {
+  color: var(--color-faint);
+  font-family: Georgia, "Noto Serif SC", "Songti SC", serif;
+  font-size: clamp(0.95rem, 1.3vw, 1.15rem);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.friends-hero__desc {
+  margin: 14px 0 0;
+  color: var(--color-muted);
+  font-size: 14.5px;
+  line-height: 1.75;
+}
+
+.friends-body {
+  display: grid;
+  gap: 48px;
+  padding-block: 40px 88px;
+}
+
+.friends-section__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.friends-section__heading h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--color-ink);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.friends-section__count {
+  color: var(--color-faint);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.12em;
+}
+
+.friends-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.friend-card {
+  display: flex;
+  flex-direction: column;
+  padding: 22px;
+  color: var(--color-ink);
+  background: var(--color-canvas);
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+  text-decoration: none;
+  transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out);
+}
+
+.friend-card:hover,
+.friend-card:focus-visible {
+  background: var(--color-soft);
+  border-color: var(--color-line-strong);
+}
+
+.friend-card__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.friend-card__avatar {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  place-items: center;
+  color: var(--color-ink);
+  font-family: var(--font-serif);
+  font-size: 16px;
+  background: var(--color-soft);
+  border: 1px solid var(--color-line);
+  border-radius: 50%;
+}
+
+.friend-card__title {
+  min-width: 0;
+  flex: 1;
+}
+
+.friend-card__title h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.friend-card__host {
+  color: var(--color-faint);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+.friend-card__arrow {
+  flex: none;
+  color: var(--color-faint);
+  transition: color 150ms ease, transform 180ms var(--ease-out);
+}
+
+.friend-card:hover .friend-card__arrow {
+  color: var(--color-primary);
+  transform: translate(2px, -2px);
+}
+
+.friend-card__desc {
+  margin: 14px 0 16px;
+  color: var(--color-muted);
+  font-size: 13.5px;
+  line-height: 1.75;
+}
+
+.friend-card__tag {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 10px;
+  color: var(--color-muted);
+  border: 1px solid rgb(15 17 21 / 11%);
+  border-radius: 999px;
+  font-size: 11.5px;
+}
+
+.friends-empty {
+  padding: 40px 28px;
+  text-align: center;
+  background: var(--color-soft);
+  border: 1px dashed var(--color-line-strong);
+  border-radius: 10px;
+}
+
+.friends-empty > svg {
+  display: block;
+  margin: 0 auto 12px;
+  color: var(--color-faint);
+}
+
+.friends-empty h3 {
+  margin: 0 0 8px;
+  color: var(--color-ink);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.friends-empty p {
+  max-width: 480px;
+  margin: 0 auto;
+  color: var(--color-muted);
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.friends-exchange__card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px 32px;
+  padding: 24px 26px;
+  background: var(--color-canvas);
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+}
+
+.friends-exchange__meta {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+
+.friends-exchange__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.friends-button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 16px;
+  color: var(--color-ink);
+  background: var(--color-canvas);
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.friends-button:hover {
+  background: var(--color-soft);
+  border-color: var(--color-ink);
+}
+
+.friends-button--primary {
+  color: #ffffff;
+  background: var(--color-ink);
+  border-color: var(--color-ink);
+}
+
+.friends-button--primary:hover {
+  background: var(--color-ink-hover);
+  border-color: var(--color-ink-hover);
+}
+
+@media (max-width: 720px) {
+  .friends-shell {
+    width: min(100% - 32px, 1280px);
+  }
+
+  .friends-hero {
+    padding: 38px 0 26px;
+  }
+
+  .friends-body {
+    gap: 36px;
+    padding-block: 28px 64px;
+  }
+
+  .friends-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

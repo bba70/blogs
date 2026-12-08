@@ -1,0 +1,15 @@
+{
+  "name": "wechat-article-preflight",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node cli.mjs",
+    "session": "node session-cli.mjs",
+    "draft": "node draft-cli.mjs",
+    "test": "node --test",
+    "check": "node --check cli.mjs && node --check browser.mjs && node --check articles.mjs && node --check draft.mjs && node --check draft-cli.mjs && node --check session.mjs && node --check session-cli.mjs && node --check import-local.mjs",
+    "browser:install": "playwright install chromium"
+  },
+  "dependencies": { "playwright": "1.62.1" }
+}

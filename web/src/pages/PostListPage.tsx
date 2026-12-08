@@ -12,7 +12,7 @@ import ErrorMessage from '@/components/ErrorMessage'
 import TagBadge from '@/components/TagBadge'
 import StatusBadge from '@/components/StatusBadge'
 import useArticleReveal from '@/hooks/useArticleReveal'
-import { ArrowDown, Books, Calendar, Clock, Sparkle, X } from '@/components/blogIcons'
+import { ArrowDown, Calendar, Clock, X } from '@/components/blogIcons'
 import RevealText from '@/components/home/RevealText'
 import './HomePage.css'
 
@@ -97,7 +97,7 @@ export default function PostListPage() {
           </motion.p>
 
           <motion.div {...entrance(0.16)} className="home-hero__latest">
-            <Sparkle size={18} weight="duotone" className="shrink-0 text-primary" aria-hidden="true" />
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" aria-hidden="true" />
             {featuredPost ? (
               <Link to={`/posts/${featuredPost.slug}`} className="truncate underline-offset-4 transition-colors hover:text-primary hover:underline">
                 最新文章：{featuredPost.title}
@@ -117,8 +117,8 @@ export default function PostListPage() {
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start xl:gap-12">
         <div className="min-w-0">
           <section aria-labelledby="featured-title">
-            <h2 id="featured-title" className="mb-4 flex items-center gap-2 text-lg font-semibold tracking-tight">
-              <Sparkle size={24} weight="duotone" className="shrink-0 text-primary" aria-hidden="true" />
+            <h2 id="featured-title" className="mb-4 flex items-center gap-2.5 text-lg font-semibold tracking-tight">
+              <span className="section-accent-bar" aria-hidden="true" />
               {activeTag || query ? '筛选结果' : '本周精选'}
             </h2>
 
@@ -177,7 +177,7 @@ export default function PostListPage() {
 
           <section id="articles" className="scroll-mt-28 pt-9" aria-labelledby="all-posts-title">
             <div className="mb-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <h2 id="all-posts-title" className="flex items-center gap-2 text-lg font-semibold tracking-tight"><Books size={24} weight="duotone" className="shrink-0 text-primary" aria-hidden="true" />所有文章</h2>
+              <h2 id="all-posts-title" className="flex items-center gap-2.5 text-lg font-semibold tracking-tight"><span className="section-accent-bar" aria-hidden="true" />所有文章</h2>
               {(activeTag || query) && (
                 <button type="button" onClick={clearFilters} className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm text-primary hover:text-primary-dark">
                   <X size={15} aria-hidden="true" />清除筛选

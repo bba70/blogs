@@ -5,8 +5,7 @@ import { isApiError } from '@/api/client'
 import AuthorAvatar from '@/components/AuthorAvatar'
 import MomentComposer from '@/components/MomentComposer'
 import LoadingSpinner from '@/components/LoadingSpinner'
-import { ArrowRight, PenNib, X } from '@/components/blogIcons'
-import { DotsThreeIcon } from '@phosphor-icons/react/dist/csr/DotsThree'
+import { ArrowRight, DotsThree, Globe, Lock, Plus, X } from '@/components/blogIcons'
 import { useAuthStore } from '@/stores'
 import { useMomentSettings } from '@/stores/momentSettingsStore'
 import './MomentsPage.css'
@@ -56,6 +55,12 @@ function PhotoViewer({ images, start, onClose }: { images: number[]; start: numb
   )
 }
 
+function photoGridModifier(count: number) {
+  if (count === 1) return ' moment-entry__photos--single'
+  if (count === 3) return ' moment-entry__photos--trio'
+  return ''
+}
+
 function MomentCard({ entry, owner, detail, removing, onEdit, onDelete }: {
   entry: Moment
   owner: boolean
@@ -71,52 +76,86 @@ function MomentCard({ entry, owner, detail, removing, onEdit, onDelete }: {
     <article className="moment-entry" aria-label={`动态，${dayLabel.format(new Date(entry.created_at))} ${hour.format(new Date(entry.created_at))}`}>
       {entry.body && <p className="moment-entry__body">{entry.body}</p>}
       {entry.image_ids.length > 0 && (
-        <div className={`moment-entry__photos${entry.image_ids.length === 1 ? ' moment-entry__photos--single' : ''}`}>
+        <div className={`moment-entry__photos${photoGridModifier(entry.image_ids.length)}`}>
           {entry.image_ids.map((image, index) => <button type="button" key={image} onClick={() => setPhoto(index)} aria-label={`查看第 ${index + 1} 张图片`}>
             <img src={momentImageURL(image)} alt="" loading="lazy" />
           </button>)}
         </div>
       )}
       <footer className="moment-entry__meta">
-        {detail ? time : <Link to={`/moments/${entry.id}`} aria-label={`${hour.format(new Date(entry.created_at))}，查看单条动态`}>{time}</Link>}
-        {owner && <>
-          <span>{entry.public ? '已设为公开' : '仅自己'}</span>
+        <div className="moment-entry__info">
+          {detail ? time : <Link className="moment-entry__time" to={`/moments/${entry.id}`} aria-label={`${hour.format(new Date(entry.created_at))}，查看单条动态`}>{time}</Link>}
+          {owner && (
+            <span className={`moment-entry__badge${entry.public ? ' moment-entry__badge--public' : ''}`}>
+              {entry.public ? <Globe size={11} aria-hidden="true" /> : <Lock size={11} aria-hidden="true" />}
+              {entry.public ? '公开' : '仅自己'}
+            </span>
+          )}
+        </div>
+        {owner && (
           <div className="moment-entry__actions">
             <button type="button" disabled={removing} onClick={onEdit}>编辑</button>
-            <button type="button" disabled={removing} onClick={onDelete}>{removing ? '删除中…' : '删除'}</button>
+            <button type="button" className="moment-entry__delete" disabled={removing} onClick={onDelete}>{removing ? '删除中…' : '删除'}</button>
           </div>
-        </>}
+        )}
       </footer>
       {photo !== null && <PhotoViewer images={entry.image_ids} start={photo} onClose={() => setPhoto(null)} />}
     </article>
   )
 }
 
-function MomentsSidebar({ owner, children }: { owner: boolean; children?: ReactNode }) {
+interface MomentStats {
+  entries: number
+  photos: number
+  days: number
+  hasMore: boolean
+}
+
+function MomentsSidebar({ owner, stats, children }: { owner: boolean; stats?: MomentStats; children?: ReactNode }) {
   const { isPublic, loading, error, change } = useMomentSettings()
   const settingsId = useId()
+  const suffix = stats?.hasMore ? '+' : ''
+  const subtitle = owner
+    ? isPublic === null
+      ? '生活片段与图文记录'
+      : isPublic
+        ? '栏目对访客可见'
+        : '栏目仅作者可见'
+    : '生活片段与图文记录'
 
   return (
     <aside className="moments-sidebar" aria-label="动态栏目">
-      <header className="moments-header">
-        <AuthorAvatar editable={false} className="moments-header__avatar" />
-        <h1>动态</h1>
-        {owner && isPublic !== null && (
-          <>
-            <button type="button" className="moments-settings-trigger" aria-label="动态栏目设置" popoverTarget={settingsId}>
-              <DotsThreeIcon size={24} weight="bold" aria-hidden="true" />
-            </button>
-            <div id={settingsId} popover="auto" role="dialog" aria-label="动态栏目设置" className="moments-settings">
-              <label className="moments-checkbox">
-                <input type="checkbox" checked={isPublic} disabled={loading} aria-describedby={`${settingsId}-help`} onChange={(event) => void change(event.target.checked)} /> 向访客开放动态栏目
-              </label>
-              <p id={`${settingsId}-help`} className="moments-meta">只有设为公开的记录才会展示。</p>
-              {error && <p className="moments-error" role="alert">{error}</p>}
-            </div>
-          </>
+      <div className="moments-sidebar-card">
+        <header className="moments-header">
+          <AuthorAvatar editable={false} className="moments-header__avatar" />
+          <div className="moments-header__title">
+            <h1>动态</h1>
+            <p className="moments-header__subtitle">{subtitle}</p>
+          </div>
+          {owner && isPublic !== null && (
+            <>
+              <button type="button" className="moments-settings-trigger" aria-label="动态栏目设置" popoverTarget={settingsId}>
+                <DotsThree size={18} aria-hidden="true" />
+              </button>
+              <div id={settingsId} popover="auto" role="dialog" aria-label="动态栏目设置" className="moments-settings">
+                <label className="moments-checkbox">
+                  <input type="checkbox" checked={isPublic} disabled={loading} aria-describedby={`${settingsId}-help`} onChange={(event) => void change(event.target.checked)} /> 向访客开放动态栏目
+                </label>
+                <p id={`${settingsId}-help`} className="moments-meta">只有设为公开的记录才会展示。</p>
+                {error && <p className="moments-error" role="alert">{error}</p>}
+              </div>
+            </>
+          )}
+        </header>
+        {children}
+        {stats && (
+          <dl className="moments-stats">
+            <div><dt>记录</dt><dd>{stats.entries}{suffix}</dd></div>
+            <div><dt>相片</dt><dd>{stats.photos}{suffix}</dd></div>
+            <div><dt>天数</dt><dd>{stats.days}{suffix}</dd></div>
+          </dl>
         )}
-      </header>
-      {children}
+      </div>
     </aside>
   )
 }
@@ -203,15 +242,20 @@ function Timeline({ id, owner, publicPage }: { id?: string; owner: boolean; publ
     else days.set(key, [entry])
   }
 
+  const photoCount = entries.reduce((sum, entry) => sum + entry.image_ids.length, 0)
+  const stats: MomentStats | undefined = !loading && !error && !missing && !id
+    ? { entries: entries.length, photos: photoCount, days: days.size, hasMore: next > 0 }
+    : undefined
+
   return (
     <>
-      <MomentsSidebar owner={owner}>
+      <MomentsSidebar owner={owner} stats={stats}>
         {id ? <Link to="/moments" className="moments-back">返回全部动态</Link> : owner && (
-          <button className="moments-button moments-button--primary moments-write" type="button" disabled={loading || Boolean(error)} onClick={() => setComposer('new')}><PenNib size={18} aria-hidden="true" /> 写动态</button>
+          <button className="moments-button moments-button--primary moments-write" type="button" disabled={loading || Boolean(error)} onClick={() => setComposer('new')}><Plus size={15} aria-hidden="true" /> 写动态</button>
         )}
       </MomentsSidebar>
       <section className="moments-feed" aria-label="动态时间线" aria-busy={loading || more}>
-        {loading && <div role="status" aria-label="正在加载动态"><LoadingSpinner /></div>}
+        {loading && <div className="moments-state" role="status" aria-label="正在加载动态"><LoadingSpinner /></div>}
         {error && <div className="moments-state" role="alert"><p>{error}</p><button type="button" className="moments-button" onClick={() => { setLoading(true); setError(''); setAttempt(attempt + 1) }}>重试</button></div>}
         {missing && <div className="moments-state"><p>这条动态不存在或未公开。</p></div>}
         {!loading && !error && !missing && entries.length === 0 && <div className="moments-state"><p>{owner ? '还没有动态，随手记下一件事吧。' : '还没有公开动态。'}</p></div>}
@@ -220,6 +264,7 @@ function Timeline({ id, owner, publicPage }: { id?: string; owner: boolean; publ
           return (
             <section key={key} className="moments-day" aria-labelledby={`day-${key}`}>
               <h2 id={`day-${key}`} className="moments-day__date">
+                <span className="section-accent-bar" aria-hidden="true" />
                 <time dateTime={key}>{dayLabel.format(date)}</time>
                 <span>{yearLabel.format(date)} · {weekday.format(date)}</span>
               </h2>
@@ -231,7 +276,7 @@ function Timeline({ id, owner, publicPage }: { id?: string; owner: boolean; publ
           )
         })}
         {actionError && <p className="moments-error" role="alert">{actionError}</p>}
-        {next > 0 && <div className="moments-more"><button type="button" className="moments-button" disabled={more} onClick={() => void loadOlder()}>{more ? '加载中…' : '查看更早的动态'}<ArrowRight size={16} aria-hidden="true" /></button></div>}
+        {next > 0 && <div className="moments-more"><button type="button" className="moments-button" disabled={more} onClick={() => void loadOlder()}>{more ? '加载中…' : '查看更早的动态'}<ArrowRight size={15} aria-hidden="true" /></button></div>}
       </section>
       {composer && <MomentComposer entry={composer === 'new' ? undefined : composer} modulePublic={publicPage} onClose={() => setComposer(null)} onSave={saved} />}
     </>
@@ -246,19 +291,21 @@ export default function MomentsPage() {
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }) }, [id])
 
   return (
-    <div className="moments-page">
-      {initialized && isPublic !== null && (authenticated || isPublic) ? (
-        <Timeline key={`${authenticated}:${id ?? ''}`} id={id} owner={authenticated} publicPage={isPublic} />
-      ) : (
-        <>
-          <MomentsSidebar owner={false} />
-          <div className="moments-feed">
-            {!initialized || (isPublic === null && !error) ? <div role="status" aria-label="正在加载动态"><LoadingSpinner /></div>
-              : isPublic === null ? <div className="moments-state" role="alert"><p>{error}</p><button type="button" className="moments-button" onClick={() => void load()}>重试</button></div>
-                : <div className="moments-state"><p>动态栏目暂未开放。</p></div>}
-          </div>
-        </>
-      )}
+    <div className="moments-shell">
+      <div className="moments-page">
+        {initialized && isPublic !== null && (authenticated || isPublic) ? (
+          <Timeline key={`${authenticated}:${id ?? ''}`} id={id} owner={authenticated} publicPage={isPublic} />
+        ) : (
+          <>
+            <MomentsSidebar owner={false} />
+            <div className="moments-feed">
+              {!initialized || (isPublic === null && !error) ? <div className="moments-state" role="status" aria-label="正在加载动态"><LoadingSpinner /></div>
+                : isPublic === null ? <div className="moments-state" role="alert"><p>{error}</p><button type="button" className="moments-button" onClick={() => void load()}>重试</button></div>
+                  : <div className="moments-state"><p>动态栏目暂未开放。</p></div>}
+            </div>
+          </>
+        )}
+      </div>
     </div>
   )
 }

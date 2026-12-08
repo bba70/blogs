@@ -14,16 +14,17 @@
   justify-content: center;
   gap: 4px;
   color: var(--color-muted);
-  border-radius: 10px;
+  border-radius: 4px;
+  transition: color 150ms var(--ease-out), background-color 150ms var(--ease-out);
 }
 
 .profile-links__link:focus-within {
-  color: var(--color-primary-dark);
+  color: var(--color-ink);
   background: var(--color-soft);
 }
 
 .profile-links__label {
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
   line-height: 16px;
 }
@@ -32,7 +33,7 @@
   .profile-links__label { opacity: 0; }
 
   .profile-links__link:hover {
-    color: var(--color-primary-dark);
+    color: var(--color-ink);
     background: var(--color-soft);
   }
 

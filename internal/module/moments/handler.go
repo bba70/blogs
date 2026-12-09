@@ -156,10 +156,12 @@ func readDraft(w http.ResponseWriter, r *http.Request) (Draft, error) {
 	}
 	draft := Draft{Body: r.PostForm.Get("body"), Public: public}
 	kept := r.PostForm["keep"]
+	imageURLs := r.PostForm["image_urls"]
 	files := r.MultipartForm.File["images"]
-	if len(kept)+len(files) > MaxImages {
+	if len(kept)+len(files)+len(imageURLs) > MaxImages {
 		return Draft{}, ErrInput
 	}
+	draft.ImageURLs = imageURLs
 	for _, value := range kept {
 		id, err := strconv.ParseInt(value, 10, 64)
 		if err != nil || id <= 0 {
@@ -204,7 +206,7 @@ func entryID(r *http.Request) (int64, error) {
 
 func writeError(w http.ResponseWriter, err error) {
 	switch {
-	case errors.Is(err, ErrInput), errors.Is(err, ErrImages):
+	case errors.Is(err, ErrInput), errors.Is(err, ErrImages), errors.Is(err, ErrImageURL):
 		response.Error(w, http.StatusBadRequest, response.CodeValidation, err.Error())
 	case errors.Is(err, ErrNotFound):
 		response.Error(w, http.StatusNotFound, response.CodeNotFound, err.Error())

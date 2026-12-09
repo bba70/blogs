@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+import { resolveImageURL } from '@/utils/imageUrl'
 
 interface ImageNode {
   type: string
@@ -26,8 +27,9 @@ function firstImageOnly() {
 
 function CoverImage({ src }: { src?: string }) {
   const [failed, setFailed] = useState(false)
-  if (!src || failed) return null
-  return <img src={src} alt="" width={150} height={100} loading="lazy" decoding="async" onError={() => setFailed(true)} />
+  const resolved = resolveImageURL(src)
+  if (!resolved || failed) return null
+  return <img src={resolved} alt="" width={150} height={100} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
 }
 
 export default function ArchiveCover({ content, coverURL }: { content: string; coverURL?: string }) {

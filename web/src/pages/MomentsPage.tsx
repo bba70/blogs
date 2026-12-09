@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { deleteMoment, fetchMoment, fetchMoments, momentImageURL, type Moment } from '@/api/moments'
+import { deleteMoment, fetchMoment, fetchMoments, resolveMomentImages, type Moment, type MomentImage } from '@/api/moments'
+import { resolveImageURL } from '@/utils/imageUrl'
 import { isApiError } from '@/api/client'
 import AuthorAvatar from '@/components/AuthorAvatar'
 import MomentComposer from '@/components/MomentComposer'
@@ -21,7 +22,7 @@ function errorText(error: unknown) {
   return error instanceof Error ? error.message : '加载动态失败，请重试。'
 }
 
-function PhotoViewer({ images, start, onClose }: { images: number[]; start: number; onClose: () => void }) {
+function PhotoViewer({ images, start, onClose }: { images: MomentImage[]; start: number; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
   const [index, setIndex] = useState(start)
 
@@ -46,7 +47,7 @@ function PhotoViewer({ images, start, onClose }: { images: number[]; start: numb
         <span aria-live="polite">{index + 1} / {images.length}</span>
         <button className="moments-icon-button" type="button" aria-label="关闭图片" onClick={close}><X size={22} aria-hidden="true" /></button>
       </div>
-      <img src={momentImageURL(images[index])} alt={`第 ${index + 1} 张动态图片`} />
+      <img src={resolveImageURL(images[index]?.url)} alt={`第 ${index + 1} 张动态图片`} referrerPolicy="no-referrer" />
       {images.length > 1 && <div className="moments-lightbox__controls">
         <button type="button" className="moments-button" disabled={index === 0} onClick={() => setIndex(index - 1)}>上一张</button>
         <button type="button" className="moments-button" disabled={index === images.length - 1} onClick={() => setIndex(index + 1)}>下一张</button>
@@ -55,10 +56,160 @@ function PhotoViewer({ images, start, onClose }: { images: number[]; start: numb
   )
 }
 
-function photoGridModifier(count: number) {
-  if (count === 1) return ' moment-entry__photos--single'
-  if (count === 3) return ' moment-entry__photos--trio'
-  return ''
+const DEFAULT_PHOTO_RATIO = 4 / 3
+
+function clampRatio(ratio: number, min = 0.65, max = 1.85) {
+  return Math.min(max, Math.max(min, ratio))
+}
+
+function MomentPhotoGrid({ images, onOpen }: { images: MomentImage[]; onOpen: (index: number) => void }) {
+  const [ratios, setRatios] = useState<Record<number, number>>({})
+
+  function recordRatio(id: number, img: HTMLImageElement) {
+    if (!img.naturalWidth || !img.naturalHeight) return
+    const ratio = img.naturalWidth / img.naturalHeight
+    setRatios((previous) => (previous[id] === ratio ? previous : { ...previous, [id]: ratio }))
+  }
+
+  function ratioOf(id: number, min = 0.65, max = 1.85) {
+    return clampRatio(ratios[id] ?? DEFAULT_PHOTO_RATIO, min, max)
+  }
+
+  function renderTile(image: MomentImage, index: number, extraClass?: string, badge?: string) {
+    return (
+      <button
+        type="button"
+        key={image.id}
+        className={`moment-photo-tile${extraClass ? ` ${extraClass}` : ''}`}
+        onClick={() => onOpen(index)}
+        aria-label={`查看第 ${index + 1} 张图片`}
+      >
+        <img
+          src={resolveImageURL(image.url)}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onLoad={(event) => recordRatio(image.id, event.currentTarget)}
+        />
+        {badge && <span className="moment-photo-tile__badge" aria-hidden="true">{badge}</span>}
+      </button>
+    )
+  }
+
+  if (images.length === 1) {
+    const first = images[0]
+    const ratio = ratios[first.id]
+    const isLong = ratio !== undefined && ratio < 0.45
+    const shape = isLong
+      ? 'long'
+      : ratio !== undefined && ratio < 0.85
+        ? 'portrait'
+        : ratio !== undefined && ratio <= 1.25
+          ? 'square'
+          : 'landscape'
+
+    return (
+      <div className={`moment-entry__photos moment-entry__photos--single moment-entry__photos--${shape}`}>
+        {renderTile(first, 0, undefined, isLong ? '长图' : undefined)}
+      </div>
+    )
+  }
+
+  if (images.length === 2) {
+    const r0 = ratioOf(images[0].id)
+    const r1 = ratioOf(images[1].id)
+    const sum = r0 + r1
+    const style = {
+      gridTemplateColumns: `${r0.toFixed(3)}fr ${r1.toFixed(3)}fr`,
+      aspectRatio: sum.toFixed(3),
+      maxWidth: sum < 1.65 ? '440px' : '580px',
+    } as CSSProperties
+
+    return (
+      <div className="moment-entry__photos moment-entry__photos--row" style={style}>
+        {renderTile(images[0], 0)}
+        {renderTile(images[1], 1)}
+      </div>
+    )
+  }
+
+  if (images.length === 3) {
+    const rawFirst = ratios[images[0].id]
+    const r1 = ratioOf(images[1].id)
+    const r2 = ratioOf(images[2].id)
+
+    if (rawFirst !== undefined && rawFirst >= 1.15) {
+      const topRatio = clampRatio(rawFirst, 1.3, 2.05)
+      const bottomSum = r1 + r2
+      return (
+        <div className="moment-entry__photos moment-entry__photos--stack">
+          <div className="moment-entry__photos-row" style={{ aspectRatio: topRatio.toFixed(3) }}>
+            {renderTile(images[0], 0)}
+          </div>
+          <div
+            className="moment-entry__photos-row"
+            style={{
+              gridTemplateColumns: `${r1.toFixed(3)}fr ${r2.toFixed(3)}fr`,
+              aspectRatio: bottomSum.toFixed(3),
+            }}
+          >
+            {renderTile(images[1], 1)}
+            {renderTile(images[2], 2)}
+          </div>
+        </div>
+      )
+    }
+
+    const r0 = ratioOf(images[0].id, 0.65, 1.15)
+    const rightCombined = 1 / (1 / r1 + 1 / r2)
+    const totalRatio = Math.max(1.25, r0 + rightCombined)
+    return (
+      <div
+        className="moment-entry__photos moment-entry__photos--trio-left"
+        style={{
+          '--trio-cols': `${r0.toFixed(3)}fr ${rightCombined.toFixed(3)}fr`,
+          '--trio-rows': `${(1 / r1).toFixed(3)}fr ${(1 / r2).toFixed(3)}fr`,
+          '--trio-ratio': totalRatio.toFixed(3),
+        } as CSSProperties}
+      >
+        {renderTile(images[0], 0)}
+        {renderTile(images[1], 1)}
+        {renderTile(images[2], 2)}
+      </div>
+    )
+  }
+
+  // 4 images (or fallback): paired justified rows
+  const topR0 = ratioOf(images[0].id)
+  const topR1 = ratioOf(images[1].id)
+  const botR0 = ratioOf(images[2].id)
+  const botR1 = ratioOf(images[3].id)
+
+  return (
+    <div className="moment-entry__photos moment-entry__photos--stack">
+      <div
+        className="moment-entry__photos-row"
+        style={{
+          gridTemplateColumns: `${topR0.toFixed(3)}fr ${topR1.toFixed(3)}fr`,
+          aspectRatio: (topR0 + topR1).toFixed(3),
+        }}
+      >
+        {renderTile(images[0], 0)}
+        {renderTile(images[1], 1)}
+      </div>
+      <div
+        className="moment-entry__photos-row"
+        style={{
+          gridTemplateColumns: `${botR0.toFixed(3)}fr ${botR1.toFixed(3)}fr`,
+          aspectRatio: (botR0 + botR1).toFixed(3),
+        }}
+      >
+        {renderTile(images[2], 2)}
+        {renderTile(images[3], 3)}
+      </div>
+    </div>
+  )
 }
 
 function MomentCard({ entry, owner, detail, removing, onEdit, onDelete }: {
@@ -70,18 +221,13 @@ function MomentCard({ entry, owner, detail, removing, onEdit, onDelete }: {
   onDelete: () => void
 }) {
   const [photo, setPhoto] = useState<number | null>(null)
+  const images = resolveMomentImages(entry)
   const time = <time dateTime={entry.created_at}>{hour.format(new Date(entry.created_at))}</time>
 
   return (
     <article className="moment-entry" aria-label={`动态，${dayLabel.format(new Date(entry.created_at))} ${hour.format(new Date(entry.created_at))}`}>
       {entry.body && <p className="moment-entry__body">{entry.body}</p>}
-      {entry.image_ids.length > 0 && (
-        <div className={`moment-entry__photos${photoGridModifier(entry.image_ids.length)}`}>
-          {entry.image_ids.map((image, index) => <button type="button" key={image} onClick={() => setPhoto(index)} aria-label={`查看第 ${index + 1} 张图片`}>
-            <img src={momentImageURL(image)} alt="" loading="lazy" />
-          </button>)}
-        </div>
-      )}
+      {images.length > 0 && <MomentPhotoGrid images={images} onOpen={setPhoto} />}
       <footer className="moment-entry__meta">
         <div className="moment-entry__info">
           {detail ? time : <Link className="moment-entry__time" to={`/moments/${entry.id}`} aria-label={`${hour.format(new Date(entry.created_at))}，查看单条动态`}>{time}</Link>}
@@ -99,7 +245,7 @@ function MomentCard({ entry, owner, detail, removing, onEdit, onDelete }: {
           </div>
         )}
       </footer>
-      {photo !== null && <PhotoViewer images={entry.image_ids} start={photo} onClose={() => setPhoto(null)} />}
+      {photo !== null && <PhotoViewer images={images} start={photo} onClose={() => setPhoto(null)} />}
     </article>
   )
 }
@@ -242,7 +388,7 @@ function Timeline({ id, owner, publicPage }: { id?: string; owner: boolean; publ
     else days.set(key, [entry])
   }
 
-  const photoCount = entries.reduce((sum, entry) => sum + entry.image_ids.length, 0)
+  const photoCount = entries.reduce((sum, entry) => sum + resolveMomentImages(entry).length, 0)
   const stats: MomentStats | undefined = !loading && !error && !missing && !id
     ? { entries: entries.length, photos: photoCount, days: days.size, hasMore: next > 0 }
     : undefined

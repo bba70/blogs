@@ -4,6 +4,8 @@ import { Crepe } from '@milkdown/crepe'
 import { editorViewCtx } from '@milkdown/kit/core'
 import type { Node } from '@milkdown/kit/prose/model'
 import { getMarkdown } from '@milkdown/kit/utils'
+import { uploadImage } from '@/api/media'
+import { isDirectPasteImageURL, normalizeExternalImageURL, resolveImageURL } from '@/utils/imageUrl'
 import '@milkdown/crepe/theme/common/style.css'
 import '@milkdown/crepe/theme/classic.css'
 import './MilkdownEditor.css'
@@ -40,6 +42,14 @@ function collectHeadings(doc: Node): EditorHeading[] {
   return headings
 }
 
+function enforceNoReferrerImages(root: HTMLElement) {
+  root.querySelectorAll<HTMLImageElement>('img').forEach((img) => {
+    if (img.referrerPolicy !== 'no-referrer') {
+      img.referrerPolicy = 'no-referrer'
+    }
+  })
+}
+
 export interface MilkdownEditorHandle {
   getMarkdown: () => string | undefined
 }
@@ -55,11 +65,17 @@ function MilkdownInner({ initialContent, onChange, editorRef, onHeadingsChange }
   const onChangeRef = useRef(onChange)
   const onHeadingsChangeRef = useRef(onHeadingsChange)
   const initialContentRef = useRef(initialContent ?? '')
+  const cleanupRef = useRef<(() => void) | null>(null)
 
   useEffect(() => {
     onChangeRef.current = onChange
     onHeadingsChangeRef.current = onHeadingsChange
   }, [onChange, onHeadingsChange])
+
+  useEffect(() => () => {
+    cleanupRef.current?.()
+    cleanupRef.current = null
+  }, [])
 
   const { get } = useEditor((root) => {
     let buttonLabels: string[] = []
@@ -72,8 +88,19 @@ function MilkdownInner({ initialContent, onChange, editorRef, onHeadingsChange }
       },
       featureConfigs: {
         [Crepe.Feature.Placeholder]: {
-          text: '从这里开始写正文…',
+          text: '从这里开始写正文… 可直接粘贴图片或 Google Drive 链接',
           mode: 'block',
+        },
+        [Crepe.Feature.ImageBlock]: {
+          proxyDomURL: (url) => resolveImageURL(url) || url,
+          onUpload: async (file) => (await uploadImage(file)).data.url,
+          blockUploadPlaceholderText: '粘贴图片链接或 Google Drive 分享链接',
+          blockUploadButton: '上传本地图片',
+          blockConfirmButton: '确认',
+          blockCaptionPlaceholderText: '输入图片说明（可选）',
+          inlineUploadPlaceholderText: '粘贴图片链接或 Google Drive 链接',
+          inlineUploadButton: '上传',
+          inlineConfirmButton: '确认',
         },
         [Crepe.Feature.TopBar]: {
           buildTopBar: (builder) => {
@@ -104,9 +131,44 @@ function MilkdownInner({ initialContent, onChange, editorRef, onHeadingsChange }
           headingButton.title = '正文与标题样式'
           headingButton.setAttribute('aria-label', '正文与标题样式')
         }
+        enforceNoReferrerImages(root)
         onHeadingsChangeRef.current?.(collectHeadings(ctx.get(editorViewCtx).state.doc))
+
+        const observer = new MutationObserver(() => enforceNoReferrerImages(root))
+        observer.observe(root, { childList: true, subtree: true })
+
+        const handlePaste = (event: ClipboardEvent) => {
+          if (event.clipboardData?.files && event.clipboardData.files.length > 0) return
+          const target = event.target
+          if (target instanceof HTMLElement && ['INPUT', 'TEXTAREA'].includes(target.tagName)) return
+          const text = event.clipboardData?.getData('text/plain')?.trim() ?? ''
+          if (!isDirectPasteImageURL(text)) return
+          const normalized = normalizeExternalImageURL(text)
+          if (!normalized) return
+
+          const view = ctx.get(editorViewCtx)
+          if (view.state.selection.$from.parent.type.spec.code) return
+          const imageBlockType = view.state.schema.nodes['image-block']
+          const imageType = view.state.schema.nodes.image
+          const node = imageBlockType
+            ? imageBlockType.create({ src: normalized })
+            : imageType?.create({ src: normalized, alt: '' })
+          if (!node) return
+
+          event.preventDefault()
+          event.stopPropagation()
+          view.dispatch(view.state.tr.replaceSelectionWith(node).scrollIntoView())
+        }
+
+        root.addEventListener('paste', handlePaste, true)
+        cleanupRef.current?.()
+        cleanupRef.current = () => {
+          observer.disconnect()
+          root.removeEventListener('paste', handlePaste, true)
+        }
       })
       api.updated((_ctx, doc) => {
+        enforceNoReferrerImages(root)
         onHeadingsChangeRef.current?.(collectHeadings(doc))
       })
       api.markdownUpdated((_ctx, markdown) => {

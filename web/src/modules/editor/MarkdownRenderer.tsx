@@ -3,6 +3,7 @@ import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import rehypeHighlight from 'rehype-highlight'
 import { Check, Copy, X } from '@/components/blogIcons'
+import { resolveImageURL } from '@/utils/imageUrl'
 import './MarkdownRenderer.css'
 
 interface LightboxImage {
@@ -103,7 +104,7 @@ function ImageLightbox({ images, start, onClose }: { images: LightboxImage[]; st
           <X size={20} aria-hidden="true" />
         </button>
       </div>
-      <img className="md-lightbox__img" src={current.src} alt={current.alt || '文章图片'} />
+      <img className="md-lightbox__img" src={current.src} alt={current.alt || '文章图片'} referrerPolicy="no-referrer" />
       {current.alt && <p className="md-lightbox__caption">{current.alt}</p>}
       {images.length > 1 && (
         <div className="md-lightbox__controls">
@@ -152,21 +153,22 @@ export default function MarkdownRenderer({ content, imageURL }: { content: strin
             const rawSrc = src || ''
             const caption = alt?.trim() || ''
             if (imageURL) {
-              const resolved = imageURL(rawSrc)
+              const resolved = resolveImageURL(imageURL(rawSrc))
               return resolved
-                ? <img src={resolved} alt={caption} loading="lazy" />
+                ? <img src={resolved} alt={caption} loading="lazy" referrerPolicy="no-referrer" />
                 : <span>图片待确认：{caption || '正文图片'}</span>
             }
-            if (!rawSrc) return null
+            const resolved = resolveImageURL(rawSrc)
+            if (!resolved) return null
             return (
               <span className="md-figure">
                 <button
                   type="button"
                   className="md-image-trigger"
                   aria-label={caption ? `查看大图：${caption}` : '查看大图'}
-                  onClick={() => openLightbox(rawSrc, caption)}
+                  onClick={() => openLightbox(resolved, caption)}
                 >
-                  <img src={rawSrc} alt={caption} loading="lazy" data-lightbox-img="true" />
+                  <img src={resolved} alt={caption} loading="lazy" referrerPolicy="no-referrer" data-lightbox-img="true" />
                 </button>
                 {caption && <span className="md-figcaption">{caption}</span>}
               </span>

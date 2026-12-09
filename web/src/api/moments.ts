@@ -1,11 +1,17 @@
 import { request } from './client'
 
+export interface MomentImage {
+  id: number
+  url: string
+}
+
 export interface Moment {
   id: number
   body: string
   public: boolean
   created_at: string
   image_ids: number[]
+  images?: MomentImage[]
 }
 
 interface MomentPage {
@@ -43,4 +49,10 @@ export function deleteMoment(id: number) {
 
 export function momentImageURL(id: number) {
   return `/api/v1/moments/images/${id}`
+}
+
+export function resolveMomentImages(entry?: Pick<Moment, 'image_ids' | 'images'>): MomentImage[] {
+  if (!entry) return []
+  if (entry.images && entry.images.length > 0) return entry.images
+  return (entry.image_ids ?? []).map((id) => ({ id, url: momentImageURL(id) }))
 }

@@ -3,6 +3,7 @@ package moments
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -13,18 +14,36 @@ type Repository struct{ db *pgxpool.Pool }
 func NewRepository(db *pgxpool.Pool) *Repository { return &Repository{db: db} }
 
 const entryColumns = `m.id, m.body, m.public, m.created_at,
-	ARRAY(SELECT mi.id FROM moment_images mi WHERE mi.moment_id = m.id ORDER BY mi.id)`
+	ARRAY(SELECT mi.id FROM moment_images mi WHERE mi.moment_id = m.id ORDER BY mi.id),
+	ARRAY(SELECT COALESCE(mi.external_url, '') FROM moment_images mi WHERE mi.moment_id = m.id ORDER BY mi.id)`
 
 // public visibility is checked alongside the row, with the same database snapshot.
 const visibleEntry = `($1 OR (m.public AND (SELECT public FROM moment_settings WHERE singleton)))`
 
 func scanEntry(row pgx.Row) (Entry, error) {
-	var entry Entry
-	err := row.Scan(&entry.ID, &entry.Body, &entry.Public, &entry.CreatedAt, &entry.ImageIDs)
+	var (
+		entry        Entry
+		externalURLs []string
+	)
+	err := row.Scan(&entry.ID, &entry.Body, &entry.Public, &entry.CreatedAt, &entry.ImageIDs, &externalURLs)
 	if errors.Is(err, pgx.ErrNoRows) {
-		err = ErrNotFound
+		return Entry{}, ErrNotFound
 	}
-	return entry, err
+	if err != nil {
+		return Entry{}, err
+	}
+	if entry.ImageIDs == nil {
+		entry.ImageIDs = []int64{}
+	}
+	entry.Images = make([]ImageRef, 0, len(entry.ImageIDs))
+	for i, imgID := range entry.ImageIDs {
+		imgURL := fmt.Sprintf("/api/v1/moments/images/%d", imgID)
+		if i < len(externalURLs) && externalURLs[i] != "" {
+			imgURL = externalURLs[i]
+		}
+		entry.Images = append(entry.Images, ImageRef{ID: imgID, URL: imgURL})
+	}
+	return entry, nil
 }
 
 func (r *Repository) Public(ctx context.Context) (bool, error) {
@@ -65,14 +84,15 @@ func (r *Repository) Get(ctx context.Context, owner bool, id int64) (Entry, erro
 func (r *Repository) GetImage(ctx context.Context, owner bool, id int64) (Image, error) {
 	var image Image
 	err := r.db.QueryRow(ctx, `SELECT mi.mime_type, mi.data FROM moment_images mi
-		JOIN moments m ON m.id = mi.moment_id WHERE `+visibleEntry+` AND mi.id = $2`, owner, id).Scan(&image.MIME, &image.Data)
+		JOIN moments m ON m.id = mi.moment_id
+		WHERE `+visibleEntry+` AND mi.id = $2 AND mi.data IS NOT NULL AND mi.mime_type IS NOT NULL`, owner, id).Scan(&image.MIME, &image.Data)
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = ErrNotFound
 	}
 	return image, err
 }
 
-func (r *Repository) Save(ctx context.Context, id int64, body string, public bool, keep []int64, images []Image) (Entry, error) {
+func (r *Repository) Save(ctx context.Context, id int64, body string, public bool, keep []int64, images []Image, imageURLs []string) (Entry, error) {
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
 		return Entry{}, err
@@ -106,6 +126,11 @@ func (r *Repository) Save(ctx context.Context, id int64, body string, public boo
 	}
 	for _, image := range images {
 		if _, err := tx.Exec(ctx, `INSERT INTO moment_images(moment_id, mime_type, data) VALUES ($1, $2, $3)`, id, image.MIME, image.Data); err != nil {
+			return Entry{}, err
+		}
+	}
+	for _, externalURL := range imageURLs {
+		if _, err := tx.Exec(ctx, `INSERT INTO moment_images(moment_id, external_url) VALUES ($1, $2)`, id, externalURL); err != nil {
 			return Entry{}, err
 		}
 	}

@@ -4,6 +4,7 @@ import { AnimatePresence, LayoutGroup, LazyMotion, useIsPresent, useReducedMotio
 import * as motion from 'motion/react-m'
 import { useAuthStore, usePostStore } from '@/stores'
 import { useMomentSettings } from '@/stores/momentSettingsStore'
+import DraftDrawer from './DraftDrawer'
 import {
   ArrowUpRight,
   BookOpen,
@@ -69,6 +70,7 @@ export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [exploreOpen, setExploreOpen] = useState(false)
   const [ownerMenuOpen, setOwnerMenuOpen] = useState(false)
+  const [draftsOpen, setDraftsOpen] = useState(false)
   const [query, setQuery] = useState(searchParams.get('q') ?? '')
   const [previewNav, setPreviewNav] = useState<string | null>(null)
   const reducedMotion = useReducedMotion()
@@ -93,6 +95,7 @@ export default function Header() {
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
+      if (event.target instanceof Element && event.target.closest('.draft-drawer')) return
       if (event.key === 'Escape') {
         if (document.activeElement?.closest('.site-search')) searchButtonRef.current?.focus()
         if (document.activeElement?.closest('.mobile-navigation')) menuButtonRef.current?.focus()
@@ -310,10 +313,26 @@ export default function Header() {
 
             {authenticated ? (
               <div className="site-header__owner-group">
-                <Link to="/editor" className="site-header__write" onClick={closeAllMenus}>
-                  <Plus size={14} aria-hidden="true" />
-                  <span>写作</span>
-                </Link>
+                <div className="site-header__writing">
+                  <Link to="/editor" className="site-header__write" onClick={closeAllMenus}>
+                    <Plus size={14} aria-hidden="true" />
+                    <span>写作</span>
+                  </Link>
+                  <button
+                    type="button"
+                    className="site-header__write site-header__drafts"
+                    aria-label="打开草稿箱"
+                    title="草稿箱"
+                    aria-haspopup="dialog"
+                    aria-expanded={draftsOpen}
+                    onClick={() => {
+                      closeAllMenus()
+                      setDraftsOpen(true)
+                    }}
+                  >
+                    <CaretDown size={15} aria-hidden="true" />
+                  </button>
+                </div>
                 <div
                   ref={ownerMenuRef}
                   className="site-owner-menu"
@@ -335,6 +354,7 @@ export default function Header() {
                   </button>
                   <div className="site-owner-menu__panel" role="menu" aria-label="作者操作菜单">
                     <Link to="/admin/import" role="menuitem" onClick={closeAllMenus}>导入 Markdown</Link>
+                    <Link to="/admin/notion" role="menuitem" onClick={closeAllMenus}>Notion 同步</Link>
                     <button type="button" role="menuitem" className="site-owner-menu__danger" onClick={() => void handleLogout()}>退出登录</button>
                   </div>
                 </div>
@@ -398,6 +418,7 @@ export default function Header() {
           ))}
           {authenticated && (
             <>
+              <Link to="/admin/notion" className="mobile-navigation__link mobile-navigation__owner-link" onClick={closeAllMenus}>Notion 同步</Link>
               <Link to="/admin/import" className="mobile-navigation__link mobile-navigation__owner-link" onClick={closeAllMenus}>
                 <span className="mobile-navigation__index" aria-hidden="true">工具</span>
                 导入 Markdown
@@ -425,6 +446,7 @@ export default function Header() {
           )}
         </motion.nav>
       </header>
+      {authenticated && draftsOpen && <DraftDrawer onClose={() => setDraftsOpen(false)} />}
     </LazyMotion>
   )
 }

@@ -16,6 +16,10 @@ export interface Post {
   tags: string[]
 }
 
+export interface Draft extends Pick<Post, 'id' | 'title' | 'slug' | 'summary' | 'cover_url' | 'kind' | 'tags' | 'updated_at'> {
+  from_notion: boolean
+}
+
 export interface PostListParams {
   page?: number
   per_page?: number

@@ -27,6 +27,8 @@ services:
     environment:
       SERVER_PORT: 8080
       UPLOAD_DIR: /app/uploads
+      NOTION_TOKEN: ${NOTION_TOKEN:-}
+      NOTION_DATA_SOURCE_ID: ${NOTION_DATA_SOURCE_ID:-}
       DB_HOST: db
       DB_PORT: 5432
       DB_USER: ${DB_USER:-blogs}

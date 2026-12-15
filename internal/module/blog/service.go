@@ -3,6 +3,7 @@ package blog
 import (
 	"context"
 	"errors"
+	"math"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -19,6 +20,7 @@ var (
 // Repository 是该接口的生产实现；repository 不读取身份信息，
 // 只执行 service 明确要求的查询。
 type Store interface {
+	ListDrafts(ctx context.Context, page, perPage int) ([]Draft, int64, error)
 	ListPosts(ctx context.Context, req ListPostsReq) ([]Post, int64, error)
 	GetPostBySlug(ctx context.Context, slug string) (*Post, error)
 	GetPublicPostBySlug(ctx context.Context, slug string) (*Post, error)
@@ -37,6 +39,16 @@ type Service struct {
 
 func NewService(repo Store) *Service {
 	return &Service{repo: repo}
+}
+
+func (s *Service) ListDrafts(ctx context.Context, viewer Viewer, page, perPage int) ([]Draft, int64, error) {
+	if !viewer.IsOwner {
+		return nil, 0, ErrUnauthorized
+	}
+	if page < 1 || perPage < 1 || perPage > 100 || page-1 > math.MaxInt/perPage {
+		return nil, 0, validationErrorf("invalid pagination")
+	}
+	return s.repo.ListDrafts(ctx, page, perPage)
 }
 
 // ListPosts 按类型返回内容。访客只能读取已发布文章，随笔仅作者可见。

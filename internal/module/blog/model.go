@@ -51,6 +51,19 @@ type Post struct {
 	PublishedAt *time.Time `json:"published_at,omitempty"`
 }
 
+// Draft 只包含草稿箱需要的列表字段，完整正文由编辑器按需读取。
+type Draft struct {
+	ID         int64     `json:"id"`
+	Title      string    `json:"title"`
+	Slug       string    `json:"slug"`
+	Summary    string    `json:"summary"`
+	CoverURL   string    `json:"cover_url"`
+	Kind       string    `json:"kind"`
+	Tags       []string  `json:"tags"`
+	UpdatedAt  time.Time `json:"updated_at"`
+	FromNotion bool      `json:"from_notion"`
+}
+
 type Tag struct {
 	ID   int64  `json:"id"`
 	Name string `json:"name"`

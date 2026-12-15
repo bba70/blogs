@@ -127,6 +127,41 @@ func TestPublicContentMigrationAndRepository(t *testing.T) {
 			t.Fatalf("unused tag names must not appear in article filters: tags=%+v error=%v", aggregate, err)
 		}
 	})
+	t.Run("draft inbox", func(t *testing.T) {
+		if _, _, err := svc.ListDrafts(ctx, anonymousViewer, 1, 8); err != ErrUnauthorized {
+			t.Fatalf("anonymous list drafts: %v", err)
+		}
+		if _, err := pool.Exec(ctx, `
+			INSERT INTO posts (title, slug, content, summary, cover_url, status, kind)
+			VALUES ('Untitled', 'from-notion', 'Body', '', '', 'draft', 'article');
+			UPDATE posts SET updated_at = '2026-01-01' WHERE status = 'draft';
+			INSERT INTO notion_submissions (page_id, revision, title, status, post_id)
+			SELECT '11111111-1111-1111-1111-111111111111', rev, title, 'done', id
+			FROM posts CROSS JOIN generate_series(1, 2) rev WHERE slug = 'from-notion'`); err != nil {
+			t.Fatal(err)
+		}
+		for i, slug := range []string{"from-notion", "new-draft", "legacy-draft"} {
+			rows, total, err := svc.ListDrafts(ctx, ownerViewer, i+1, 1)
+			if err != nil || total != 3 || len(rows) != 1 || rows[0].Slug != slug ||
+				rows[0].FromNotion != (i == 0) || rows[0].Tags == nil {
+				t.Fatalf("draft page %d: %+v total=%d err=%v", i+1, rows, total, err)
+			}
+		}
+		title := "Edited"
+		if _, err := svc.UpdatePost(ctx, ownerViewer, "legacy-draft", UpdatePostReq{Title: &title}); err != nil {
+			t.Fatal(err)
+		}
+		if rows, _, err := svc.ListDrafts(ctx, ownerViewer, 1, 8); err != nil || len(rows) != 3 || rows[0].Slug != "legacy-draft" {
+			t.Fatalf("edited draft not first: %+v err=%v", rows, err)
+		}
+		published := StatusPublished
+		if _, err := svc.UpdatePost(ctx, ownerViewer, "from-notion", UpdatePostReq{Status: &published}); err != nil {
+			t.Fatal(err)
+		}
+		if rows, total, err := svc.ListDrafts(ctx, ownerViewer, 1, 8); err != nil || total != 2 || len(rows) != 2 {
+			t.Fatalf("after publishing: %+v total=%d err=%v", rows, total, err)
+		}
+	})
 	status := StatusDraft
 	if _, err := svc.UpdatePost(ctx, ownerViewer, "new-essay", UpdatePostReq{Status: &status}); err != nil {
 		t.Fatal(err)

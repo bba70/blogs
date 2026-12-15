@@ -30,6 +30,27 @@ func viewerFrom(r *http.Request) Viewer {
 	return Viewer{IsOwner: auth.IsOwner(r.Context())}
 }
 
+func (h *Handler) ListDrafts(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "private, no-store")
+	query := r.URL.Query()
+	page, perPage := 1, 8
+	if query.Has("page") {
+		page, _ = strconv.Atoi(query.Get("page"))
+	}
+	if query.Has("per_page") {
+		perPage, _ = strconv.Atoi(query.Get("per_page"))
+	}
+	drafts, total, err := h.svc.ListDrafts(r.Context(), viewerFrom(r), page, perPage)
+	if err != nil {
+		h.writeServiceError(w, r, err)
+		return
+	}
+	if drafts == nil {
+		drafts = []Draft{}
+	}
+	response.JSONWithMeta(w, http.StatusOK, drafts, response.Meta{Page: page, PerPage: perPage, Total: total})
+}
+
 func (h *Handler) ListPosts(w http.ResponseWriter, r *http.Request) {
 	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
 	perPage, _ := strconv.Atoi(r.URL.Query().Get("per_page"))

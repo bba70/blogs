@@ -33,6 +33,15 @@ func (s *fakeStore) seedPost(p Post) {
 	s.posts[p.Slug] = &cp
 }
 
+func (s *fakeStore) ListDrafts(ctx context.Context, page, perPage int) ([]Draft, int64, error) {
+	posts, total, err := s.ListPosts(ctx, ListPostsReq{Status: StatusDraft, Page: page, PerPage: perPage})
+	var drafts []Draft
+	for _, p := range posts {
+		drafts = append(drafts, Draft{Slug: p.Slug, Kind: p.Kind, Title: p.Title})
+	}
+	return drafts, total, err
+}
+
 func (s *fakeStore) ListPosts(_ context.Context, req ListPostsReq) ([]Post, int64, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

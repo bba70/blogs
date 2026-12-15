@@ -22,6 +22,7 @@ import (
 	"github.com/bba70/blogs/internal/module/importer"
 	"github.com/bba70/blogs/internal/module/media"
 	"github.com/bba70/blogs/internal/module/moments"
+	"github.com/bba70/blogs/internal/module/notion"
 	"github.com/bba70/blogs/internal/module/profile"
 	syncModule "github.com/bba70/blogs/internal/module/sync"
 )
@@ -71,6 +72,13 @@ func main() {
 	importHandler := importer.NewHandler(importer.NewService(importRepo, imageStorage))
 	maintenanceCtx, stopMaintenance := context.WithCancel(ctx)
 	defer stopMaintenance()
+	notionSync := notion.New(pool, imageStorage, cfg.NotionToken, cfg.NotionDataSource)
+	notionDone := make(chan struct{})
+	go func() {
+		defer close(notionDone)
+		notionSync.Run(maintenanceCtx)
+	}()
+	defer func() { stopMaintenance(); <-notionDone }()
 	go func() {
 		ticker := time.NewTicker(15 * time.Minute)
 		defer ticker.Stop()
@@ -129,6 +137,7 @@ func main() {
 		r.Mount("/media", mediaHandler.Routes(authMw.RequireOwner))
 		r.Mount("/moments", momentsHandler.Routes(authMw.RequireOwner))
 		r.Mount("/imports", importHandler.Routes(authMw.RequireOwner))
+		r.With(authMw.RequireOwner).Get("/notion/submissions", notion.ResultsHandler(notionSync))
 		// 头像对访客公开，修改头像走 ownerOnly 强制作者身份。
 		r.Mount("/profile", profileHandler.Routes(authMw.RequireOwner))
 	})

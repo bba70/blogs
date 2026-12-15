@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -14,11 +15,13 @@ import (
 const MinJWTSecretLen = 32
 
 type Config struct {
-	Server    ServerConfig
-	DB        DBConfig
-	Auth      AuthConfig
-	UploadDir string
-	Sync      SyncConfig
+	Server           ServerConfig
+	DB               DBConfig
+	Auth             AuthConfig
+	UploadDir        string
+	Sync             SyncConfig
+	NotionToken      string
+	NotionDataSource string
 }
 
 type ServerConfig struct {
@@ -114,6 +117,11 @@ func Load() (*Config, error) {
 		return nil, err
 	}
 	cfg.Sync = syncConfig
+	cfg.NotionToken = strings.TrimSpace(os.Getenv("NOTION_TOKEN"))
+	cfg.NotionDataSource = strings.ReplaceAll(strings.TrimSpace(os.Getenv("NOTION_DATA_SOURCE_ID")), "-", "")
+	if (cfg.NotionToken == "") != (cfg.NotionDataSource == "") || (cfg.NotionDataSource != "" && !regexp.MustCompile("^[0-9a-fA-F]{32}$").MatchString(cfg.NotionDataSource)) {
+		return nil, fmt.Errorf("configure both NOTION_TOKEN and a valid NOTION_DATA_SOURCE_ID")
+	}
 	if cfg.Sync.Enabled && cfg.Sync.WorkerCredential == cfg.Auth.JWTSecret {
 		return nil, fmt.Errorf("SYNC_WORKER_CREDENTIAL must be independent of AUTH_JWT_SECRET")
 	}

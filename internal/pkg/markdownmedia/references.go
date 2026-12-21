@@ -4,9 +4,11 @@ package markdownmedia
 
 import (
 	"bytes"
+
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/ast"
 	"github.com/yuin/goldmark/text"
+	"github.com/yuin/goldmark/util"
 	"golang.org/x/net/html"
 )
 
@@ -19,7 +21,8 @@ func URLs(source []byte) []string {
 		}
 		switch n := node.(type) {
 		case *ast.Image:
-			result = append(result, string(n.Destination))
+			// Match the rendered URL when Milkdown escapes query separators (\&).
+			result = append(result, string(util.UnescapePunctuations(n.Destination)))
 		case *ast.RawHTML:
 			result = append(result, htmlImages(n.Text(source))...)
 		case *ast.HTMLBlock:

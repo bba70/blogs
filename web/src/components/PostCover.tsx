@@ -1,19 +1,29 @@
-import { useState, type ReactNode } from 'react'
-import { resolveImageURL } from '@/utils/imageUrl'
+import type { ReactNode } from 'react'
+import ResilientImage from '@/components/ResilientImage'
+import type { ImageOwnerContext } from '@/utils/imageUrl'
 
-export default function PostCover({ src, className, fallback }: { src?: string; className?: string; fallback?: ReactNode }) {
-  const [failedSrc, setFailedSrc] = useState<string>()
-  const resolved = resolveImageURL(src)
-  if (!resolved || failedSrc === resolved) return fallback ?? null
+export default function PostCover({
+  src,
+  owner,
+  className,
+  fallback,
+}: {
+  src?: string
+  owner?: ImageOwnerContext
+  className?: string
+  fallback?: ReactNode
+}) {
+  if (!src?.trim()) return fallback ?? null
   return (
-    <img
-      src={resolved}
+    <ResilientImage
+      src={src}
+      owner={owner}
       className={className}
       alt=""
+      variant="cover"
       loading="lazy"
       decoding="async"
-      referrerPolicy="no-referrer"
-      onError={() => setFailedSrc(resolved)}
+      fallback={fallback}
     />
   )
 }

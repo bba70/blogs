@@ -56,7 +56,7 @@ function MonthTimeline({ heading, posts, emptyHint }: { heading: string; posts: 
                     {entries.map(({ post, date }) => (
                       <li key={post.id} className="archive-entry">
                         <Link to={`/posts/${encodeURIComponent(post.slug)}`}>
-                          <ArchiveCover content={post.content} coverURL={post.cover_url} />
+                          <ArchiveCover content={post.content} coverURL={post.cover_url} owner={{ ownerType: 'post', ownerId: post.id, ownerSlug: post.slug }} />
                           <div className="archive-entry__text">
                           <time dateTime={post.published_at ?? post.created_at}>
                             {date}

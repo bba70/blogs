@@ -1,0 +1,138 @@
+.resilient-img__placeholder {
+  display: inline-block;
+  width: 100%;
+  min-height: 120px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--color-soft, #f3f1ee) 0%, #ebe8e3 50%, var(--color-soft, #f3f1ee) 100%);
+  background-size: 200% 100%;
+  animation: resilient-shimmer 1.4s ease-in-out infinite;
+}
+
+.resilient-img__placeholder--tile,
+.resilient-img__placeholder--cover {
+  min-height: 100%;
+  height: 100%;
+}
+
+@keyframes resilient-shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+
+.resilient-img__fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 24px 20px;
+  border: 1px dashed var(--color-line-strong, #cfc9c2);
+  border-radius: 8px;
+  background: var(--color-soft, #f7f6f4);
+  color: var(--color-ink, #383635);
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.resilient-img__fallback--figure {
+  min-height: 196px;
+}
+
+.resilient-img__fallback--lightbox {
+  min-height: 260px;
+  max-width: 480px;
+  margin: 0 auto;
+  background: #f7f6f4;
+}
+
+.resilient-img__fallback--tile,
+.resilient-img__fallback--cover {
+  height: 100%;
+  min-height: 112px;
+  padding: 12px 10px;
+  gap: 6px;
+}
+
+.resilient-img__art {
+  display: block;
+  aspect-ratio: 120 / 92;
+  background: url('../assets/lost-camera.svg') center / contain no-repeat;
+  width: 108px;
+  height: auto;
+  flex-shrink: 0;
+}
+
+.resilient-img__art--compact {
+  width: 66px;
+}
+
+.resilient-img__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 32ch;
+}
+
+.resilient-img__title {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--color-ink, #383635);
+}
+
+.resilient-img__fallback--tile .resilient-img__title,
+.resilient-img__fallback--cover .resilient-img__title {
+  font-size: 0.8rem;
+}
+
+.resilient-img__detail {
+  font-size: 0.82rem;
+  color: var(--color-muted, #6b6763);
+  line-height: 1.5;
+}
+
+.resilient-img__retry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 84px;
+  padding: 0 18px;
+  border: 1px solid var(--color-line-strong, #c5bfb8);
+  border-radius: 4px;
+  background: var(--color-canvas, #ffffff);
+  color: var(--color-ink, #383635);
+  font-size: 0.86rem;
+  font-weight: 550;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.resilient-img__retry:hover,
+.resilient-img__retry:focus-visible {
+  background: #ffffff;
+  border-color: var(--color-primary, #c8402c);
+  color: var(--color-primary, #c8402c);
+}
+
+.resilient-img__fallback--tile .resilient-img__retry,
+.resilient-img__fallback--cover .resilient-img__retry {
+  min-height: 36px;
+  min-width: 68px;
+  padding: 0 12px;
+  font-size: 0.78rem;
+}
+
+@media (pointer: coarse) {
+  .resilient-img__fallback--tile .resilient-img__retry,
+  .resilient-img__fallback--cover .resilient-img__retry {
+    min-height: 44px;
+    min-width: 72px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .resilient-img__placeholder {
+    animation: none;
+  }
+}

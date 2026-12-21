@@ -77,7 +77,7 @@ export default function PostDetailPage() {
     <article className={`post-detail-page${isEssay ? ' post-detail-page--essay' : ''}`}>
       <ReadingProgress key={currentPost.slug} contentRef={contentRef} />
       <header className="post-detail-hero">
-        <PostCover src={currentPost.cover_url} className="post-detail-cover" />
+        <PostCover src={currentPost.cover_url} owner={{ ownerType: 'post', ownerId: currentPost.id, ownerSlug: currentPost.slug }} className="post-detail-cover" />
         <div className="post-detail-hero__art" aria-hidden="true">
           <span className="post-detail-hero__glyph">{currentPost.title.slice(0, 1)}</span>
           <span className="post-detail-hero__orbit" />
@@ -125,7 +125,7 @@ export default function PostDetailPage() {
         {!isEssay && <PostOutline key={currentPost.slug} contentRef={contentRef} content={currentPost.content} />}
         <div className="post-detail-content-card">
           <div ref={contentRef} className="post-detail-markdown">
-            <MarkdownRenderer content={currentPost.content} />
+            <MarkdownRenderer content={currentPost.content} mediaOwner={{ ownerType: 'post', ownerId: currentPost.id, ownerSlug: currentPost.slug }} />
           </div>
 
           {currentPost.tags.length > 0 && (

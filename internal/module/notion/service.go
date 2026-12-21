@@ -9,21 +9,27 @@ import (
 	"time"
 
 	"github.com/bba70/blogs/internal/module/importer"
+	"github.com/bba70/blogs/internal/module/media"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type Service struct {
-	repo     repository
-	source   client
-	images   *http.Client
-	storage  importer.ImageStorage
-	mu       sync.RWMutex
-	lastPoll time.Time
-	problem  string
+	repo         repository
+	source       client
+	images       *http.Client
+	storage      importer.ImageStorage
+	mediaManager *media.Manager
+	mu           sync.RWMutex
+	lastPoll     time.Time
+	problem      string
 }
 
 func New(pool *pgxpool.Pool, storage importer.ImageStorage, token, id string) *Service {
 	return &Service{repo: repository{pool}, storage: storage, source: newClient(token, id), images: newImageClient()}
+}
+
+func (s *Service) SetMediaManager(manager *media.Manager) {
+	s.mediaManager = manager
 }
 func (s *Service) Run(ctx context.Context) {
 	if s.source.token == "" {
@@ -61,11 +67,16 @@ func (s *Service) process(ctx context.Context, item submission) error {
 	body, err := s.source.markdown(ctx, item)
 	var saved []string
 	if err == nil {
-		body, saved, err = prepareImages(ctx, body, func(ctx context.Context, raw string) ([]byte, error) { return fetchImage(ctx, s.images, raw) }, s.storage)
+		body, saved, err = prepareImages(ctx, body, func(ctx context.Context, raw string) ([]byte, error) { return fetchImage(ctx, s.images, raw) }, s.storage, s.mediaManager)
 	}
 	if err == nil {
-		err = s.repo.apply(ctx, item, body)
+		var postID int64
+		var coverURL string
+		postID, coverURL, err = s.repo.apply(ctx, item, body)
 		if err == nil {
+			if s.mediaManager != nil && postID > 0 {
+				s.mediaManager.SyncPostReferences(ctx, postID, coverURL, body)
+			}
 			return nil
 		}
 		if !errors.Is(err, errObsolete) && !errors.Is(err, errDeleted) {

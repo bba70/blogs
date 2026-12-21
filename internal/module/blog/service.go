@@ -33,12 +33,24 @@ type Store interface {
 	SyncPostTags(ctx context.Context, postID int64, tagNames []string) error
 }
 
+// MediaObserver receives lifecycle hooks after post mutations so the media
+// module can reconcile references, invalidate caches and update public access.
+type MediaObserver interface {
+	SyncPostReferences(ctx context.Context, postID int64, coverURL, content string)
+	OnPostDeleted(ctx context.Context, postID int64)
+}
+
 type Service struct {
-	repo Store
+	repo  Store
+	media MediaObserver
 }
 
 func NewService(repo Store) *Service {
 	return &Service{repo: repo}
+}
+
+func (s *Service) SetMediaObserver(observer MediaObserver) {
+	s.media = observer
 }
 
 func (s *Service) ListDrafts(ctx context.Context, viewer Viewer, page, perPage int) ([]Draft, int64, error) {
@@ -164,7 +176,14 @@ func (s *Service) CreatePost(ctx context.Context, viewer Viewer, req CreatePostR
 		}
 	}
 
-	return s.repo.GetPostBySlug(ctx, p.Slug)
+	created, err := s.repo.GetPostBySlug(ctx, p.Slug)
+	if err != nil {
+		return nil, err
+	}
+	if created != nil && s.media != nil {
+		s.media.SyncPostReferences(ctx, created.ID, created.CoverURL, created.Content)
+	}
+	return created, nil
 }
 
 // UpdatePost 更新文章，仅作者可调用。
@@ -189,6 +208,9 @@ func (s *Service) UpdatePost(ctx context.Context, viewer Viewer, slug string, re
 	if p == nil {
 		return nil, ErrPostNotFound
 	}
+	if s.media != nil {
+		s.media.SyncPostReferences(ctx, p.ID, p.CoverURL, p.Content)
+	}
 	return p, nil
 }
 
@@ -197,9 +219,18 @@ func (s *Service) DeletePost(ctx context.Context, viewer Viewer, slug string) er
 	if !viewer.IsOwner {
 		return ErrUnauthorized
 	}
+	var deletedID int64
+	if s.media != nil {
+		if existing, err := s.repo.GetPostBySlug(ctx, slug); err == nil && existing != nil {
+			deletedID = existing.ID
+		}
+	}
 	err := s.repo.DeletePost(ctx, slug)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ErrPostNotFound
+	}
+	if err == nil && deletedID > 0 && s.media != nil {
+		s.media.OnPostDeleted(ctx, deletedID)
 	}
 	return err
 }

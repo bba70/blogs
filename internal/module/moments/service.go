@@ -3,8 +3,8 @@ package moments
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/url"
-	"regexp"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -25,9 +25,6 @@ var (
 	ErrInput    = errors.New("请填写 2000 字以内的文字或添加图片，每条最多 4 张。")
 	ErrImages   = errors.New("图片须为有效的 JPEG、PNG 或 GIF，本次上传合计不能超过 5 MB。")
 	ErrImageURL = errors.New("图片链接须为有效的 http 或 https 地址。")
-
-	driveFilePathPattern = regexp.MustCompile(`^/(?:file/d|d)/([A-Za-z0-9_-]{10,})(?:/|$)`)
-	driveFileIDPattern   = regexp.MustCompile(`^[A-Za-z0-9_-]{10,}$`)
 )
 
 type ImageRef struct {
@@ -72,14 +69,32 @@ type store interface {
 	Delete(context.Context, int64) error
 }
 
-type Service struct{ repo store }
+type MediaObserver interface {
+	ServeLegacyURL(context.Context, bool, string) (bool, media.CachedImage, bool, error)
+	SyncMomentReferences(ctx context.Context, momentID int64, imageURLs []string)
+	OnMomentDeleted(ctx context.Context, momentID int64)
+	OnMomentsPublicChanged(ctx context.Context, public bool)
+}
+
+type Service struct {
+	repo  store
+	media MediaObserver
+}
 
 func NewService(repo store) *Service { return &Service{repo: repo} }
+
+func (s *Service) SetMediaObserver(observer MediaObserver) { s.media = observer }
 
 func (s *Service) Public(ctx context.Context) (bool, error) { return s.repo.Public(ctx) }
 
 func (s *Service) SetPublic(ctx context.Context, public bool) error {
-	return s.repo.SetPublic(ctx, public)
+	if err := s.repo.SetPublic(ctx, public); err != nil {
+		return err
+	}
+	if s.media != nil {
+		s.media.OnMomentsPublicChanged(ctx, public)
+	}
+	return nil
 }
 
 func (s *Service) List(ctx context.Context, owner bool, before int64) (Page, error) {
@@ -100,7 +115,24 @@ func (s *Service) Get(ctx context.Context, owner bool, id int64) (Entry, error) 
 }
 
 func (s *Service) GetImage(ctx context.Context, owner bool, id int64) (Image, error) {
-	return s.repo.GetImage(ctx, owner, id)
+	// Always check this moment's visibility, even for a shared R2 object.
+	img, err := s.repo.GetImage(ctx, owner, id)
+	if err != nil {
+		return Image{}, err
+	}
+	if s.media != nil {
+		found, managed, _, readErr := s.media.ServeLegacyURL(ctx, owner, fmt.Sprintf("/api/v1/moments/images/%d", id))
+		if readErr != nil {
+			return Image{}, ErrNotFound
+		}
+		if found {
+			return Image{MIME: managed.ContentType, Data: managed.Data}, nil
+		}
+		if len(img.Data) == 0 {
+			return Image{}, ErrNotFound
+		}
+	}
+	return img, nil
 }
 
 func (s *Service) Save(ctx context.Context, id int64, draft Draft) (Entry, error) {
@@ -131,10 +163,29 @@ func (s *Service) Save(ctx context.Context, id int64, draft Draft) (Entry, error
 		}
 		imageURLs = append(imageURLs, normalized)
 	}
-	return s.repo.Save(ctx, id, body, draft.Public, draft.KeepImages, images, imageURLs)
+	entry, err := s.repo.Save(ctx, id, body, draft.Public, draft.KeepImages, images, imageURLs)
+	if err != nil {
+		return Entry{}, err
+	}
+	if s.media != nil {
+		urls := make([]string, 0, len(entry.Images))
+		for _, img := range entry.Images {
+			urls = append(urls, img.URL)
+		}
+		s.media.SyncMomentReferences(ctx, entry.ID, urls)
+	}
+	return entry, nil
 }
 
-func (s *Service) Delete(ctx context.Context, id int64) error { return s.repo.Delete(ctx, id) }
+func (s *Service) Delete(ctx context.Context, id int64) error {
+	if err := s.repo.Delete(ctx, id); err != nil {
+		return err
+	}
+	if s.media != nil {
+		s.media.OnMomentDeleted(ctx, id)
+	}
+	return nil
+}
 
 func normalizeExternalImageURL(raw string) (string, error) {
 	trimmed := strings.TrimSpace(raw)
@@ -149,27 +200,8 @@ func normalizeExternalImageURL(raw string) (string, error) {
 	if scheme != "http" && scheme != "https" {
 		return "", ErrImageURL
 	}
-	if fileID := extractGoogleDriveFileID(u); fileID != "" {
-		return "https://drive.google.com/thumbnail?id=" + fileID + "&sz=w1600", nil
+	if normalized, ok := media.NormalizeGoogleDriveFetchURL(trimmed); ok {
+		return normalized, nil
 	}
 	return trimmed, nil
-}
-
-func extractGoogleDriveFileID(u *url.URL) string {
-	host := strings.ToLower(u.Hostname())
-	switch host {
-	case "drive.google.com", "docs.google.com":
-		if m := driveFilePathPattern.FindStringSubmatch(u.Path); len(m) == 2 {
-			return m[1]
-		}
-		if id := u.Query().Get("id"); driveFileIDPattern.MatchString(id) &&
-			(u.Path == "/open" || u.Path == "/uc" || u.Path == "/thumbnail") {
-			return id
-		}
-	case "drive.usercontent.google.com":
-		if id := u.Query().Get("id"); driveFileIDPattern.MatchString(id) {
-			return id
-		}
-	}
-	return ""
 }

@@ -1,7 +1,7 @@
-import { useState } from 'react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { resolveImageURL } from '@/utils/imageUrl'
+import ResilientImage from '@/components/ResilientImage'
+import type { ImageOwnerContext } from '@/utils/imageUrl'
 
 interface ImageNode {
   type: string
@@ -25,21 +25,31 @@ function firstImageOnly() {
   }
 }
 
-function CoverImage({ src }: { src?: string }) {
-  const [failed, setFailed] = useState(false)
-  const resolved = resolveImageURL(src)
-  if (!resolved || failed) return null
-  return <img src={resolved} alt="" width={150} height={100} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
+function CoverImage({ src, owner }: { src?: string; owner?: ImageOwnerContext }) {
+  if (!src?.trim()) return null
+  return (
+    <ResilientImage
+      src={src}
+      owner={owner}
+      alt=""
+      variant="cover"
+      width={150}
+      height={100}
+      loading="lazy"
+      decoding="async"
+      fallback={null}
+    />
+  )
 }
 
-export default function ArchiveCover({ content, coverURL }: { content: string; coverURL?: string }) {
+export default function ArchiveCover({ content, coverURL, owner }: { content: string; coverURL?: string; owner?: ImageOwnerContext }) {
   return (
     <div className="archive-entry__cover">
-      {coverURL ? <CoverImage key={coverURL} src={coverURL} /> : <Markdown
+      {coverURL ? <CoverImage key={coverURL} src={coverURL} owner={owner} /> : <Markdown
         skipHtml
         remarkPlugins={[remarkGfm]}
         rehypePlugins={[firstImageOnly]}
-        components={{ img: ({ src }) => <CoverImage key={src} src={src} /> }}
+        components={{ img: ({ src }) => <CoverImage key={src} src={src} owner={owner} /> }}
       >
         {content}
       </Markdown>}

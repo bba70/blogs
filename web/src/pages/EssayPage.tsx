@@ -89,13 +89,13 @@ function EssayListItem({ post, featured, index }: { post: Post; featured?: boole
 
         {post.cover_url && (
           <Link to={postUrl} tabIndex={-1} aria-hidden="true" className="essay-list-item__cover-link">
-            <PostCover src={post.cover_url} className="essay-list-item__cover" />
+            <PostCover src={post.cover_url} owner={{ ownerType: 'post', ownerId: post.id, ownerSlug: post.slug }} className="essay-list-item__cover" />
           </Link>
         )}
       </div>
 
       <div id={contentId} hidden={!expanded} className="essay-expanded-content">
-        {expanded && <MarkdownRenderer content={post.content} />}
+        {expanded && <MarkdownRenderer content={post.content} mediaOwner={{ ownerType: 'post', ownerId: post.id, ownerSlug: post.slug }} />}
       </div>
     </article>
   )

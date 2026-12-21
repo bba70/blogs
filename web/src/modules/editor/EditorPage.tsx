@@ -283,7 +283,7 @@ export default function EditorPage() {
               <section className="editor-preview" aria-label="文章预览">
                 <p className="editor-preview__label">阅读预览</p>
                 {formState.content.trim() ? (
-                  <MarkdownRenderer content={formState.content} />
+                  <MarkdownRenderer content={formState.content} mediaOwner={{ ownerType: 'preview' }} />
                 ) : (
                   <p className="editor-preview__empty">正文内容会在这里呈现。</p>
                 )}

@@ -59,7 +59,7 @@ export default function BlogListItem({ post, featured, index }: { post: Post | D
 
       {post.cover_url && (
         <Link to={postUrl} tabIndex={-1} aria-hidden="true" className="blog-list-item__cover-link">
-          <PostCover src={post.cover_url} className="blog-list-item__cover" />
+          <PostCover src={post.cover_url} owner={{ ownerType: 'post', ownerId: post.id, ownerSlug: post.slug }} className="blog-list-item__cover" />
         </Link>
       )}
     </article>

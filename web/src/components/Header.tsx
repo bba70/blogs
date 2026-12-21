@@ -353,6 +353,7 @@ export default function Header() {
                     <DotsThree size={16} aria-hidden="true" />
                   </button>
                   <div className="site-owner-menu__panel" role="menu" aria-label="作者操作菜单">
+                    <Link to="/admin/media" role="menuitem" onClick={closeAllMenus}>媒体库</Link>
                     <Link to="/admin/import" role="menuitem" onClick={closeAllMenus}>导入 Markdown</Link>
                     <Link to="/admin/notion" role="menuitem" onClick={closeAllMenus}>Notion 同步</Link>
                     <button type="button" role="menuitem" className="site-owner-menu__danger" onClick={() => void handleLogout()}>退出登录</button>
@@ -418,6 +419,11 @@ export default function Header() {
           ))}
           {authenticated && (
             <>
+              <Link to="/admin/media" className="mobile-navigation__link mobile-navigation__owner-link" onClick={closeAllMenus}>
+                <span className="mobile-navigation__index" aria-hidden="true">媒体</span>
+                媒体库
+                <ArrowUpRight size={15} aria-hidden="true" />
+              </Link>
               <Link to="/admin/notion" className="mobile-navigation__link mobile-navigation__owner-link" onClick={closeAllMenus}>Notion 同步</Link>
               <Link to="/admin/import" className="mobile-navigation__link mobile-navigation__owner-link" onClick={closeAllMenus}>
                 <span className="mobile-navigation__index" aria-hidden="true">工具</span>

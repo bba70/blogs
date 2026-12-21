@@ -16,6 +16,7 @@ import AboutPage from '@/pages/AboutPage'
 import ProtectedRoute from '@/components/ProtectedRoute'
 import MarkdownImportPage from '@/pages/MarkdownImportPage'
 import NotionSyncPage from '@/pages/NotionSyncPage'
+import MediaLibraryPage from '@/pages/MediaLibraryPage'
 
 function HomeRoute() {
   const location = useLocation()
@@ -45,6 +46,7 @@ export default function App() {
         <Route path="/editor" element={<ProtectedRoute><PostEditorPage /></ProtectedRoute>} />
         <Route path="/admin/import" element={<ProtectedRoute><MarkdownImportPage /></ProtectedRoute>} />
         <Route path="/admin/notion" element={<ProtectedRoute><NotionSyncPage /></ProtectedRoute>} />
+        <Route path="/admin/media" element={<ProtectedRoute><MediaLibraryPage /></ProtectedRoute>} />
         <Route path="/editor/:slug" element={<ProtectedRoute><PostEditorPage /></ProtectedRoute>} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>

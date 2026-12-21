@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import * as api from '@/api'
+import { invalidateMediaDeliveryCache } from '@/api/media'
 
 interface AuthState {
   authenticated: boolean
@@ -50,6 +51,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     set({ loading: true, error: null })
     try {
       const res = await api.login(password)
+      invalidateMediaDeliveryCache()
       set({ authenticated: res.data.authenticated, initialized: true, loading: false })
       return res.data.authenticated
     } catch (error) {
@@ -65,11 +67,13 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     } catch {
       // 即使服务暂时不可达，也清除前端作者态；服务端无状态会话会按固定期限过期。
     } finally {
+      invalidateMediaDeliveryCache()
       set({ authenticated: false, initialized: true, loading: false, error: null })
     }
   },
 
   expireSession: () => {
+    invalidateMediaDeliveryCache()
     set({ authenticated: false, initialized: true, loading: false, error: null })
   },
 }))

@@ -38,8 +38,10 @@ func (r repository) failed(ctx context.Context, s submission, detail string) err
 var errObsolete = errors.New("该提交已处理或已有更新的提交")
 var errDeleted = errors.New("对应博文已在博客中删除")
 
-func (r repository) apply(ctx context.Context, s submission, content string) error {
-	return pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
+func (r repository) apply(ctx context.Context, s submission, content string) (int64, string, error) {
+	var postID int64
+	var coverURL string
+	err := pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, s.Page); err != nil {
 			return err
 		}
@@ -65,17 +67,18 @@ func (r repository) apply(ctx context.Context, s submission, content string) err
 		case id == nil:
 			return errDeleted
 		default:
-			result, err := tx.Exec(ctx, `UPDATE posts SET title=$2,content=$3,updated_at=now() WHERE id=$1`, *id, s.Title, content)
-			if err != nil {
+			if err := tx.QueryRow(ctx, `UPDATE posts SET title=$2,content=$3,updated_at=now() WHERE id=$1 RETURNING cover_url`, *id, s.Title, content).Scan(&coverURL); err != nil {
+				if errors.Is(err, pgx.ErrNoRows) {
+					return errDeleted
+				}
 				return err
 			}
-			if result.RowsAffected() != 1 {
-				return errDeleted
-			}
 		}
+		postID = *id
 		_, err = tx.Exec(ctx, `UPDATE notion_submissions SET status='done',title=$3,post_id=$4,detail='',updated_at=now() WHERE page_id=$1 AND revision=$2`, s.Page, s.Revision, s.Title, *id)
 		return err
 	})
+	return postID, coverURL, err
 }
 func (r repository) recent(ctx context.Context) ([]record, error) {
 	rows, err := r.pool.Query(ctx, `SELECT s.page_id::text,s.revision,s.title,s.status,s.detail,coalesce(p.slug,''),s.updated_at FROM notion_submissions s LEFT JOIN posts p ON p.id=s.post_id ORDER BY s.updated_at DESC LIMIT 100`)

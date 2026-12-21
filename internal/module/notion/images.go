@@ -4,15 +4,16 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/bba70/blogs/internal/module/importer"
-	"github.com/bba70/blogs/internal/module/media"
-	"github.com/bba70/blogs/internal/pkg/markdownmedia"
 	"io"
 	"net"
 	"net/http"
 	"net/netip"
 	"net/url"
 	"time"
+
+	"github.com/bba70/blogs/internal/module/importer"
+	"github.com/bba70/blogs/internal/module/media"
+	"github.com/bba70/blogs/internal/pkg/markdownmedia"
 )
 
 func publicIPv4(ip netip.Addr) bool {
@@ -72,24 +73,78 @@ func fetchImage(ctx context.Context, client *http.Client, raw string) ([]byte, e
 	return data, nil
 }
 
-func prepareImages(ctx context.Context, source string, download func(context.Context, string) ([]byte, error), storage importer.ImageStorage) (string, []string, error) {
+// prepareImages handles Notion markdown images:
+//   - Google Drive links: preserve original link (including resourcekey); validate
+//     upstream fetch when whole-article sync is required (if mediaManager is attached
+//     and R2 is configured, mirrors into R2 deduplicated storage without rewriting Markdown).
+//   - Notion-hosted temporary URLs (expire ~1h): download immediately and persist so
+//     the synced article never depends on expiring signed S3 links.
+//   - Other third-party URLs: when mediaManager is enabled, keep external link as-is;
+//     in legacy standalone mode (mediaManager == nil), preserve prior download behavior.
+func prepareImages(ctx context.Context, source string, download func(context.Context, string) ([]byte, error), storage importer.ImageStorage, mediaManager *media.Manager) (string, []string, error) {
 	replacements := map[string]string{}
 	var saved []string
 	var total int
+	seen := map[string]bool{}
 	for i, raw := range markdownmedia.URLs([]byte(source)) {
-		if _, done := replacements[raw]; done {
+		if seen[raw] {
 			continue
 		}
-		if len(saved) >= 30 {
+		seen[raw] = true
+
+		if media.IsWhitelistedProxyURL(raw) {
+			// Keep Google Drive URL intact in Markdown (no rewrite to /api/v1/media/).
+			// When mediaManager is present, verify/mirror Drive image so published
+			// Notion updates maintain whole-article sync integrity.
+			if mediaManager != nil {
+				fetched, err := mediaManager.Fetcher().Fetch(ctx, raw, true)
+				if err != nil {
+					return "", saved, fmt.Errorf("第 %d 张 Google Drive 图片：%w", i+1, err)
+				}
+				if mediaManager.R2Configured() {
+					if _, err := mediaManager.StoreBytesToR2(ctx, fetched.Data); err != nil {
+						return "", saved, fmt.Errorf("第 %d 张 Google Drive 图片转存失败：%w", i+1, err)
+					}
+				}
+			}
+			continue
+		}
+
+		if mediaManager != nil && !media.IsNotionTemporaryURL(raw) {
+			// Third-party external image URLs remain external links by default.
+			continue
+		}
+
+		if len(replacements) >= 30 {
 			return "", saved, errors.New("正文图片超过 30 张")
 		}
-		data, err := download(ctx, raw)
-		if err != nil {
-			return "", saved, fmt.Errorf("第 %d 张正文图片：%w", i+1, err)
+		var (
+			data []byte
+			err  error
+		)
+		if mediaManager != nil && media.IsNotionTemporaryURL(raw) {
+			fetched, fetchErr := mediaManager.Fetcher().Fetch(ctx, raw, false)
+			if fetchErr != nil {
+				return "", saved, fmt.Errorf("第 %d 张 Notion 图片：%w", i+1, fetchErr)
+			}
+			data = fetched.Data
+		} else {
+			data, err = download(ctx, raw)
+			if err != nil {
+				return "", saved, fmt.Errorf("第 %d 张正文图片：%w", i+1, err)
+			}
 		}
 		total += len(data)
 		if total > 50<<20 {
 			return "", saved, errors.New("正文图片合计超过 50 MiB")
+		}
+		if mediaManager != nil && mediaManager.R2Configured() {
+			path, storeErr := mediaManager.StoreAttachment(ctx, data)
+			if storeErr != nil {
+				return "", saved, fmt.Errorf("第 %d 张正文图片转存或校验失败", i+1)
+			}
+			replacements[raw] = path
+			continue
 		}
 		path, err := media.NewService(storage).Upload(ctx, true, data)
 		if err != nil {
@@ -97,6 +152,9 @@ func prepareImages(ctx context.Context, source string, download func(context.Con
 		}
 		replacements[raw] = path
 		saved = append(saved, path)
+	}
+	if len(replacements) == 0 {
+		return source, saved, nil
 	}
 	body, err := importer.RewriteImages([]byte(source), replacements)
 	if err != nil {

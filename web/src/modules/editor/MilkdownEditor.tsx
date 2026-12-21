@@ -5,7 +5,7 @@ import { editorViewCtx } from '@milkdown/kit/core'
 import type { Node } from '@milkdown/kit/prose/model'
 import { getMarkdown } from '@milkdown/kit/utils'
 import { uploadImage } from '@/api/media'
-import { isDirectPasteImageURL, normalizeExternalImageURL, resolveImageURL } from '@/utils/imageUrl'
+import { editorImageFallback, editorImageURL, isDirectPasteImageURL, normalizeExternalImageURL } from '@/utils/imageUrl'
 import '@milkdown/crepe/theme/common/style.css'
 import '@milkdown/crepe/theme/classic.css'
 import './MilkdownEditor.css'
@@ -50,6 +50,78 @@ function enforceNoReferrerImages(root: HTMLElement) {
   })
 }
 
+const localPreview = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname)
+
+function watchPreviewImages(root: HTMLElement) {
+  const selector = '.milkdown-image-block .image-wrapper > img[src], img.image-inline[src]'
+  const pending = new Map<HTMLImageElement, number>()
+  function cancel(img: HTMLImageElement) {
+    window.clearTimeout(pending.get(img))
+    pending.delete(img)
+  }
+  function retry(img: HTMLImageElement) {
+    cancel(img)
+    const next = editorImageFallback(img.getAttribute('src'), localPreview)
+    if (!next) {
+      img.dataset.previewFailed = 'true'
+      return
+    }
+    // Only change the display URL. Keep Milkdown's document and undo history intact.
+    img.referrerPolicy = 'no-referrer'
+    img.src = next
+  }
+  function settled(event: Event) {
+    const img = event.target
+    if (!(img instanceof HTMLImageElement) || !img.matches(selector)) return
+    if (event.type === 'error') retry(img)
+    else {
+      cancel(img)
+      delete img.dataset.previewFailed
+    }
+  }
+  function refresh() {
+    enforceNoReferrerImages(root)
+    for (const img of pending.keys()) {
+      if (!root.contains(img)) cancel(img)
+    }
+    root.querySelectorAll<HTMLImageElement>(selector).forEach(img => {
+      if (img.dataset.previewFailed || !img.getAttribute('src')) return
+      if (img.complete) {
+        if (!img.naturalWidth) retry(img)
+        return
+      }
+      if (pending.has(img)) return
+      // Switch promptly when another route is available, in either order.
+      const timeout = editorImageFallback(img.getAttribute('src'), localPreview) ? 3500 : 15000
+      pending.set(img, window.setTimeout(() => {
+        cancel(img)
+        if (root.contains(img) && !img.naturalWidth) retry(img)
+      }, timeout))
+    })
+  }
+  // Image errors do not bubble. Capture both Milkdown block and inline images.
+  root.addEventListener('error', settled, true)
+  root.addEventListener('load', settled, true)
+  const observer = new MutationObserver(records => {
+    for (const record of records) {
+      if (record.type === 'attributes' && record.target instanceof HTMLImageElement) {
+        cancel(record.target)
+        delete record.target.dataset.previewFailed
+      }
+    }
+    refresh()
+  })
+  observer.observe(root, { childList: true, subtree: true, attributeFilter: ['src'] })
+  refresh()
+  return () => {
+    observer.disconnect()
+    root.removeEventListener('error', settled, true)
+    root.removeEventListener('load', settled, true)
+    pending.forEach(timer => window.clearTimeout(timer))
+    pending.clear()
+  }
+}
+
 export interface MilkdownEditorHandle {
   getMarkdown: () => string | undefined
 }
@@ -92,7 +164,7 @@ function MilkdownInner({ initialContent, onChange, editorRef, onHeadingsChange }
           mode: 'block',
         },
         [Crepe.Feature.ImageBlock]: {
-          proxyDomURL: (url) => resolveImageURL(url) || url,
+          proxyDomURL: (url) => editorImageURL(url, localPreview),
           onUpload: async (file) => (await uploadImage(file)).data.url,
           blockUploadPlaceholderText: '粘贴图片链接或 Google Drive 分享链接',
           blockUploadButton: '上传本地图片',
@@ -131,11 +203,9 @@ function MilkdownInner({ initialContent, onChange, editorRef, onHeadingsChange }
           headingButton.title = '正文与标题样式'
           headingButton.setAttribute('aria-label', '正文与标题样式')
         }
-        enforceNoReferrerImages(root)
+        cleanupRef.current?.()
+        const stopWatching = watchPreviewImages(root)
         onHeadingsChangeRef.current?.(collectHeadings(ctx.get(editorViewCtx).state.doc))
-
-        const observer = new MutationObserver(() => enforceNoReferrerImages(root))
-        observer.observe(root, { childList: true, subtree: true })
 
         const handlePaste = (event: ClipboardEvent) => {
           if (event.clipboardData?.files && event.clipboardData.files.length > 0) return
@@ -161,9 +231,8 @@ function MilkdownInner({ initialContent, onChange, editorRef, onHeadingsChange }
         }
 
         root.addEventListener('paste', handlePaste, true)
-        cleanupRef.current?.()
         cleanupRef.current = () => {
-          observer.disconnect()
+          stopWatching()
           root.removeEventListener('paste', handlePaste, true)
         }
       })

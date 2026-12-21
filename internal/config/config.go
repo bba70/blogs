@@ -20,6 +20,7 @@ type Config struct {
 	Auth             AuthConfig
 	UploadDir        string
 	Sync             SyncConfig
+	Media            MediaConfig
 	NotionToken      string
 	NotionDataSource string
 }
@@ -61,7 +62,16 @@ func (d DBConfig) DSN() string {
 // 认证配置缺失或非法时返回错误，调用方应终止启动。
 func Load() (*Config, error) {
 	loadDotEnv(".env")
+	return load(false)
+}
 
+// LoadLocalMedia deliberately skips dotenv and all third-party integrations.
+// Only the local backend build supplies the on-demand object store.
+func LoadLocalMedia() (*Config, error) {
+	return load(true)
+}
+
+func load(localMedia bool) (*Config, error) {
 	cfg := &Config{
 		UploadDir: envStr("UPLOAD_DIR", "uploads"),
 		Server: ServerConfig{
@@ -112,11 +122,27 @@ func Load() (*Config, error) {
 	if err := cfg.Auth.validate(); err != nil {
 		return nil, err
 	}
+	if localMedia {
+		if cfg.DB.Host != "127.0.0.1" || os.Getenv("DB_NAME") == "" || os.Getenv("DB_USER") == "" || os.Getenv("DB_PASSWORD") == "" || os.Getenv("DB_PORT") == "" {
+			return nil, fmt.Errorf("explicit local database configuration required")
+		}
+		port, err := strconv.Atoi(os.Getenv("DB_PORT"))
+		if err != nil || port < 1 || port > 65535 {
+			return nil, fmt.Errorf("invalid local database port")
+		}
+		cfg.Media = MediaConfig{CacheMaxBytes: 64 << 20, CacheTTLSeconds: 900, PrivateTokenTTLSeconds: 300, SigningSecret: mediaSigningSecret(cfg.Auth.JWTSecret), ManualOnly: true}
+		return cfg, nil
+	}
 	syncConfig, err := loadSyncConfig()
 	if err != nil {
 		return nil, err
 	}
 	cfg.Sync = syncConfig
+	mediaConfig, err := loadMediaConfig(cfg.Auth.JWTSecret)
+	if err != nil {
+		return nil, err
+	}
+	cfg.Media = mediaConfig
 	cfg.NotionToken = strings.TrimSpace(os.Getenv("NOTION_TOKEN"))
 	cfg.NotionDataSource = strings.ReplaceAll(strings.TrimSpace(os.Getenv("NOTION_DATA_SOURCE_ID")), "-", "")
 	if (cfg.NotionToken == "") != (cfg.NotionDataSource == "") || (cfg.NotionDataSource != "" && !regexp.MustCompile("^[0-9a-fA-F]{32}$").MatchString(cfg.NotionDataSource)) {

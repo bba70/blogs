@@ -6,7 +6,7 @@ import BlogPage from '@/pages/BlogPage'
 import EssayPage from '@/pages/EssayPage'
 import MomentsPage from '@/pages/MomentsPage'
 import ArchivePage from '@/pages/ArchivePage'
-import PostDetailPage from '@/pages/PostDetailPage'
+import PostDetailPage, { PostPreviewPage } from '@/pages/PostDetailPage'
 import PostEditorPage from '@/pages/PostEditorPage'
 import NotFoundPage from '@/pages/NotFoundPage'
 import LoginPage from '@/pages/LoginPage'
@@ -45,11 +45,11 @@ export default function App() {
         <Route path="/archive" element={<ArchivePage />} />
         <Route path="/posts/:slug" element={<PostDetailPage />} />
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/editor" element={<ProtectedRoute><PostEditorPage /></ProtectedRoute>} />
+        <Route path="/editor/:slug?" element={<ProtectedRoute><PostEditorPage /></ProtectedRoute>} />
+        <Route path="/preview" element={<ProtectedRoute><PostPreviewPage /></ProtectedRoute>} />
         <Route path="/admin/import" element={<ProtectedRoute><MarkdownImportPage /></ProtectedRoute>} />
         <Route path="/admin/notion" element={<ProtectedRoute><NotionSyncPage /></ProtectedRoute>} />
         <Route path="/admin/media" element={<ProtectedRoute><MediaLibraryPage /></ProtectedRoute>} />
-        <Route path="/editor/:slug" element={<ProtectedRoute><PostEditorPage /></ProtectedRoute>} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

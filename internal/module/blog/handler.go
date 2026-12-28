@@ -165,6 +165,8 @@ func (h *Handler) writeServiceError(w http.ResponseWriter, r *http.Request, err 
 		response.Error(w, http.StatusNotFound, response.CodeNotFound, "post not found")
 	case errors.Is(err, ErrSlugExists):
 		response.Error(w, http.StatusConflict, response.CodeConflict, "slug already exists")
+	case errors.Is(err, ErrPostChanged):
+		response.Error(w, http.StatusPreconditionFailed, response.CodeConflict, "post has changed")
 	default:
 		h.internalError(w, r, err)
 	}

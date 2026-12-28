@@ -5,6 +5,9 @@ import { useAuthStore, usePostStore } from '@/stores'
 import LoadingSpinner from '@/components/LoadingSpinner'
 import ErrorMessage from '@/components/ErrorMessage'
 import MarkdownRenderer from '@/modules/editor/MarkdownRenderer'
+import { previewKey, readPreview, type Preview } from '@/modules/editor/preview'
+import type { Post } from '@/types'
+import type { ImageOwnerContext } from '@/utils/imageUrl'
 import ReadingProgress from '@/components/ReadingProgress'
 import PostCover from '@/components/PostCover'
 import PostOutline from '@/components/PostOutline'
@@ -31,29 +34,10 @@ function formatDate(value: string) {
 }
 
 export default function PostDetailPage() {
-  const contentRef = useRef<HTMLDivElement>(null)
-  const copyTimerRef = useRef<number | null>(null)
-  const [linkCopied, setLinkCopied] = useState(false)
   const { slug } = useParams<{ slug: string }>()
-  const origin = readingOrigin(useLocation())
   const [loadedSlug, setLoadedSlug] = useState<string>()
   const { currentPost, loading, error, fetchPost } = usePostStore()
   const authenticated = useAuthStore((state) => state.authenticated)
-
-  useEffect(() => () => {
-    if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current)
-  }, [])
-
-  async function handleCopyLink() {
-    try {
-      await navigator.clipboard.writeText(window.location.href)
-      setLinkCopied(true)
-      if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current)
-      copyTimerRef.current = window.setTimeout(() => setLinkCopied(false), 1800)
-    } catch {
-      setLinkCopied(false)
-    }
-  }
 
   useLayoutEffect(() => {
     // Route navigation keeps the list's scroll offset; start each article at its header.
@@ -78,7 +62,46 @@ export default function PostDetailPage() {
     return <div className="post-detail-state"><LoadingSpinner /></div>
   }
 
-  const publishedDate = currentPost.status === 'draft' ? currentPost.created_at : currentPost.published_at ?? currentPost.created_at
+  return <PostReader currentPost={currentPost} />
+}
+
+export function PostPreviewPage() {
+  const [preview] = useState(readPreview)
+  useEffect(() => {
+    if (preview) sessionStorage.removeItem(previewKey)
+  }, [preview])
+
+  if (!preview) return <ErrorMessage message="预览已失效，请回到编辑器重新打开。" />
+  return <PostReader currentPost={preview} />
+}
+
+function PostReader({ currentPost }: { currentPost: Post | Preview }) {
+  const contentRef = useRef<HTMLDivElement>(null)
+  const copyTimerRef = useRef<number | null>(null)
+  const [linkCopied, setLinkCopied] = useState(false)
+  const origin = readingOrigin(useLocation())
+  const authenticated = useAuthStore((state) => state.authenticated)
+
+  useEffect(() => () => {
+    if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current)
+  }, [])
+
+  async function handleCopyLink() {
+    try {
+      await navigator.clipboard.writeText(window.location.href)
+      setLinkCopied(true)
+      if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current)
+      copyTimerRef.current = window.setTimeout(() => setLinkCopied(false), 1800)
+    } catch {
+      setLinkCopied(false)
+    }
+  }
+
+  const preview = !('id' in currentPost)
+  const owner: ImageOwnerContext = preview
+    ? { ownerType: 'preview' }
+    : { ownerType: 'post', ownerId: currentPost.id, ownerSlug: currentPost.slug }
+  const publishedDate = preview ? null : currentPost.status === 'draft' ? currentPost.created_at : currentPost.published_at ?? currentPost.created_at
   const isEssay = currentPost.kind === 'essay'
   const contentLabel = isEssay ? '随笔' : '文章'
   const listPath = isEssay ? '/essays' : '/blog'
@@ -93,7 +116,7 @@ export default function PostDetailPage() {
     <article className={`post-detail-page${isEssay ? ' post-detail-page--essay' : ''}`}>
       <ReadingProgress key={currentPost.slug} contentRef={contentRef} />
       <header className="post-detail-hero" data-reading-target={currentPost.slug} data-reading-cover={!isEssay || undefined}>
-        <PostCover src={currentPost.cover_url} owner={{ ownerType: 'post', ownerId: currentPost.id, ownerSlug: currentPost.slug }} className="post-detail-cover" />
+        <PostCover src={currentPost.cover_url} owner={owner} className="post-detail-cover" />
         <div className="post-detail-hero__art" aria-hidden="true">
           <span className="post-detail-hero__glyph">{currentPost.title.slice(0, 1)}</span>
           <span className="post-detail-hero__orbit" />
@@ -103,10 +126,14 @@ export default function PostDetailPage() {
 
         <div className="post-detail-shell post-detail-hero__inner">
           <div className="post-detail-hero__actions">
-            <Link to={returnPath} className="post-detail-back">
-              <span aria-hidden="true">←</span> {returnLabel}
-            </Link>
-            {authenticated && (
+            {preview ? (
+              <button type="button" className="post-detail-back" onClick={() => window.close()}>关闭预览</button>
+            ) : (
+              <Link to={returnPath} className="post-detail-back">
+                <span aria-hidden="true">←</span> {returnLabel}
+              </Link>
+            )}
+            {!preview && authenticated && (
               <Link
                 to={`/editor/${encodeURIComponent(currentPost.slug)}`}
                 className="post-detail-back post-detail-edit"
@@ -118,17 +145,19 @@ export default function PostDetailPage() {
           </div>
 
           <div className="post-detail-hero__content">
-            {(currentPost.status === 'draft' || isEssay) && (
+            {(preview || currentPost.status === 'draft' || isEssay) && (
               <div className="post-detail-hero__tags">
-                {currentPost.status === 'draft' && <span className="post-detail-hero__draft">草稿</span>}
+                {(preview || currentPost.status === 'draft') && <span className="post-detail-hero__draft">{preview ? '预览' : '草稿'}</span>}
                 {isEssay && <span className="post-detail-hero__draft">随笔</span>}
               </div>
             )}
             <h1 data-reading-title>{currentPost.title}</h1>
             {currentPost.summary && <p className="post-detail-hero__summary">{currentPost.summary}</p>}
             <div className="post-detail-hero__meta">
-              <time dateTime={publishedDate}>{currentPost.status === 'draft' ? '创建于' : '发布于'} {formatDate(publishedDate)}</time>
-              <span aria-hidden="true">·</span>
+              {!preview && publishedDate && <>
+                <time dateTime={publishedDate}>{currentPost.status === 'draft' ? '创建于' : '发布于'} {formatDate(publishedDate)}</time>
+                <span aria-hidden="true">·</span>
+              </>}
               <span>约 {characterCount(currentPost.content)} 字</span>
               <span aria-hidden="true">·</span>
               <span>{readingMinutes(currentPost.content)} 分钟阅读</span>
@@ -141,7 +170,9 @@ export default function PostDetailPage() {
         {!isEssay && <PostOutline key={currentPost.slug} contentRef={contentRef} content={currentPost.content} />}
         <div className="post-detail-content-card">
           <div ref={contentRef} className="post-detail-markdown">
-            <MarkdownRenderer content={currentPost.content} mediaOwner={{ ownerType: 'post', ownerId: currentPost.id, ownerSlug: currentPost.slug }} />
+            {preview && !currentPost.content.trim()
+              ? <p>正文内容会在这里呈现。</p>
+              : <MarkdownRenderer content={currentPost.content} mediaOwner={owner} />}
           </div>
 
           {currentPost.tags.length > 0 && (
@@ -154,7 +185,7 @@ export default function PostDetailPage() {
             </nav>
           )}
 
-          <footer className="post-detail-footer">
+          {!preview && <footer className="post-detail-footer">
             <div className="post-detail-footer__updated">
               <span>最后更新</span>
               <time dateTime={currentPost.updated_at}>{formatDate(currentPost.updated_at)}</time>
@@ -181,9 +212,9 @@ export default function PostDetailPage() {
                 </Link>
               )}
             </div>
-          </footer>
+          </footer>}
 
-          {!isEssay && <RelatedPosts currentSlug={currentPost.slug} tags={currentPost.tags} />}
+          {!preview && !isEssay && <RelatedPosts currentSlug={currentPost.slug} tags={currentPost.tags} />}
         </div>
       </div>
 

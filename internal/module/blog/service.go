@@ -11,6 +11,7 @@ import (
 
 var (
 	ErrPostNotFound = errors.New("post not found")
+	ErrPostChanged  = errors.New("post has changed")
 	ErrSlugExists   = errors.New("slug already exists")
 	// ErrUnauthorized 表示当前身份无权执行该操作，由 handler 映射为 401。
 	ErrUnauthorized = errors.New("authentication required")

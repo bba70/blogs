@@ -127,6 +127,40 @@ func TestPublicContentMigrationAndRepository(t *testing.T) {
 			t.Fatalf("unused tag names must not appear in article filters: tags=%+v error=%v", aggregate, err)
 		}
 	})
+	t.Run("autosave cannot overwrite a newer draft or undo publication", func(t *testing.T) {
+		draft, err := svc.GetPost(ctx, ownerViewer, "new-draft")
+		if err != nil {
+			t.Fatal(err)
+		}
+		body := "Autosaved"
+		updated, err := svc.UpdatePost(ctx, ownerViewer, draft.Slug, UpdatePostReq{
+			ExpectedUpdatedAt: &draft.UpdatedAt, Content: &body,
+		})
+		if err != nil || updated.Content != body {
+			t.Fatalf("autosave = %+v, error=%v", updated, err)
+		}
+		stale := UpdatePostReq{ExpectedUpdatedAt: &draft.UpdatedAt, Content: &draft.Content, Status: &draft.Status}
+		if _, err := svc.UpdatePost(ctx, ownerViewer, draft.Slug, stale); err != ErrPostChanged {
+			t.Fatalf("stale draft save: %v", err)
+		}
+		published := StatusPublished
+		if _, err := svc.UpdatePost(ctx, ownerViewer, draft.Slug, UpdatePostReq{
+			ExpectedUpdatedAt: &updated.UpdatedAt, Status: &published,
+		}); err != nil {
+			t.Fatal(err)
+		}
+		stale.ExpectedUpdatedAt = &updated.UpdatedAt
+		if _, err := svc.UpdatePost(ctx, ownerViewer, draft.Slug, stale); err != ErrPostChanged {
+			t.Fatalf("stale save after publishing: %v", err)
+		}
+		current, err := svc.GetPost(ctx, ownerViewer, draft.Slug)
+		if err != nil || current.Content != body || current.Status != published {
+			t.Fatalf("after stale save: %+v, error=%v", current, err)
+		}
+		if _, err := svc.UpdatePost(ctx, ownerViewer, draft.Slug, UpdatePostReq{Status: &draft.Status}); err != nil {
+			t.Fatal(err)
+		}
+	})
 	t.Run("draft inbox", func(t *testing.T) {
 		if _, _, err := svc.ListDrafts(ctx, anonymousViewer, 1, 8); err != ErrUnauthorized {
 			t.Fatalf("anonymous list drafts: %v", err)

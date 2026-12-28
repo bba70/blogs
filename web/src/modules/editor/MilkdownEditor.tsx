@@ -137,6 +137,7 @@ function MilkdownInner({ initialContent, onChange, editorRef, onHeadingsChange }
   const onChangeRef = useRef(onChange)
   const onHeadingsChangeRef = useRef(onHeadingsChange)
   const initialContentRef = useRef(initialContent ?? '')
+  const initialDoc = useRef<Node | null>(null)
   const cleanupRef = useRef<(() => void) | null>(null)
 
   useEffect(() => {
@@ -205,7 +206,12 @@ function MilkdownInner({ initialContent, onChange, editorRef, onHeadingsChange }
         }
         cleanupRef.current?.()
         const stopWatching = watchPreviewImages(root)
-        onHeadingsChangeRef.current?.(collectHeadings(ctx.get(editorViewCtx).state.doc))
+        // Apply Crepe's trailing paragraph before recording the untouched document.
+        // A metadata-only save must preserve the original Markdown byte for byte.
+        const view = ctx.get(editorViewCtx)
+        view.dispatch(view.state.tr.setMeta('addToHistory', false))
+        initialDoc.current = view.state.doc
+        onHeadingsChangeRef.current?.(collectHeadings(view.state.doc))
 
         const handlePaste = (event: ClipboardEvent) => {
           if (event.clipboardData?.files && event.clipboardData.files.length > 0) return
@@ -216,7 +222,6 @@ function MilkdownInner({ initialContent, onChange, editorRef, onHeadingsChange }
           const normalized = normalizeExternalImageURL(text)
           if (!normalized) return
 
-          const view = ctx.get(editorViewCtx)
           if (view.state.selection.$from.parent.type.spec.code) return
           const imageBlockType = view.state.schema.nodes['image-block']
           const imageType = view.state.schema.nodes.image
@@ -240,15 +245,20 @@ function MilkdownInner({ initialContent, onChange, editorRef, onHeadingsChange }
         enforceNoReferrerImages(root)
         onHeadingsChangeRef.current?.(collectHeadings(doc))
       })
-      api.markdownUpdated((_ctx, markdown) => {
-        onChangeRef.current?.(markdown)
+      api.markdownUpdated((ctx, markdown) => {
+        const unchanged = initialDoc.current?.eq(ctx.get(editorViewCtx).state.doc)
+        onChangeRef.current?.(unchanged ? initialContentRef.current : markdown)
       })
     })
     return crepe
   }, [])
 
   // The change listener is debounced; saving/previewing must read the current document.
-  useImperativeHandle(editorRef, () => ({ getMarkdown: () => get()?.action(getMarkdown()) }), [get])
+  useImperativeHandle(editorRef, () => ({
+    getMarkdown: () => get()?.action((ctx) => (
+      initialDoc.current?.eq(ctx.get(editorViewCtx).state.doc) ? initialContentRef.current : getMarkdown()(ctx)
+    )),
+  }), [get])
 
   return <Milkdown />
 }

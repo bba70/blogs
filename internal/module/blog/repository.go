@@ -227,13 +227,20 @@ func (r *Repository) UpdatePost(ctx context.Context, slug string, p *UpdatePostR
 	sets = append(sets, "updated_at = NOW()")
 
 	args = append(args, slug)
-	whereIdx := argIdx
+	where := fmt.Sprintf("slug = $%d", argIdx)
+	if p.ExpectedUpdatedAt != nil {
+		args = append(args, *p.ExpectedUpdatedAt)
+		where += fmt.Sprintf(" AND updated_at = $%d", argIdx+1)
+	}
 
-	query := fmt.Sprintf("UPDATE posts SET %s WHERE slug = $%d RETURNING id", strings.Join(sets, ", "), whereIdx)
+	query := fmt.Sprintf("UPDATE posts SET %s WHERE %s RETURNING id", strings.Join(sets, ", "), where)
 
 	var id int64
 	if err := r.db.QueryRow(ctx, query, args...).Scan(&id); err != nil {
 		if err == pgx.ErrNoRows {
+			if p.ExpectedUpdatedAt != nil {
+				return nil, ErrPostChanged
+			}
 			return nil, nil
 		}
 		if isUniqueViolation(err) {

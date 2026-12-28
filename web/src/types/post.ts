@@ -40,6 +40,7 @@ export interface CreatePostPayload {
 }
 
 export interface UpdatePostPayload {
+  expected_updated_at?: string
   title?: string
   slug?: string
   content?: string

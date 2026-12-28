@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
-import { usePostStore } from '@/stores'
-import type { PostKind, PostStatus } from '@/types'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router'
+import { fetchPost } from '@/api'
+import type { Post, PostKind } from '@/types'
+import ErrorMessage from '@/components/ErrorMessage'
+import LoadingSpinner from '@/components/LoadingSpinner'
 import AuthorAvatar from '@/components/AuthorAvatar'
-import MarkdownRenderer from './MarkdownRenderer'
-import MilkdownEditor, { type EditorHeading, type MilkdownEditorHandle } from './MilkdownEditor'
+import MilkdownEditor, { type EditorHeading } from './MilkdownEditor'
+import useDraftSave from './useDraftSave'
+import { openPreview } from './preview'
 import TagSelector from './TagSelector'
 import CoverUploader from './CoverUploader'
 import './EditorPage.css'
@@ -21,49 +24,39 @@ function countCharacters(content: string) {
   return content.replace(/\s/g, '').length
 }
 
-interface FormState {
-  title: string
-  postSlug: string
-  summary: string
-  coverURL: string
-  content: string
-  status: PostStatus
-  kind: PostKind
-  tagNames: string[]
-  autoSlug: boolean
-}
-
-const initialState: FormState = {
-  title: '',
-  postSlug: '',
-  summary: '',
-  coverURL: '',
-  content: '',
-  status: 'draft',
-  kind: 'article',
-  tagNames: [],
-  autoSlug: true,
-}
-
-export default function EditorPage() {
+export default function EditorPage({ editorKey }: { editorKey: string }) {
   const { slug } = useParams()
+  // 保存后地址可能改变，只在打开另一篇稿件时重新加载。
+  const [initialSlug] = useState(slug)
+  const [post, setPost] = useState<Post | null>(null)
+  const [loadError, setLoadError] = useState(false)
   const [searchParams] = useSearchParams()
-  const newKind = searchParams.get('kind') === 'essay' ? 'essay' : 'article'
-  const newPostState = useMemo<FormState>(() => ({
-    ...initialState,
-    kind: newKind,
-  }), [newKind])
-  const navigate = useNavigate()
-  const { currentPost, fetchPost, createPost, updatePost, loading, error } = usePostStore()
-  const [formState, setFormState] = useState<FormState>(newPostState)
-  const [loadedSlug, setLoadedSlug] = useState<string | null>(null)
-  const [previewOpen, setPreviewOpen] = useState(false)
-  const [coverUploading, setCoverUploading] = useState(false)
+
+  useEffect(() => {
+    if (!initialSlug) return
+    let active = true
+    fetchPost(initialSlug).then(
+      ({ data }) => { if (active) setPost(data) },
+      () => { if (active) setLoadError(true) },
+    )
+    return () => { active = false }
+  }, [initialSlug])
+
+  if (loadError) return <ErrorMessage message="稿件加载失败，请重试。" onRetry={() => window.location.reload()} />
+  if (initialSlug && !post) return <LoadingSpinner />
+  const kind = searchParams.get('kind') === 'essay' ? 'essay' : 'article'
+  return <EditorWorkspace post={post} kind={kind} editorKey={editorKey} />
+}
+
+function EditorWorkspace({ post, kind, editorKey }: { post: Post | null; kind: PostKind; editorKey: string }) {
+  const {
+    formState, setFormState, editorRef, setCoverUploading, snapshot, savePost,
+    canSave, canPublish, saving, failure, status, statusText, isEdit,
+  } = useDraftSave(post, kind, editorKey)
+  const [previewError, setPreviewError] = useState(false)
   const [headings, setHeadings] = useState<EditorHeading[]>([])
   const contentRef = useRef<HTMLDivElement>(null)
-  const editorRef = useRef<MilkdownEditorHandle>(null)
 
-  const isEdit = Boolean(slug)
   const isEssay = formState.kind === 'essay'
   const contentLabel = isEssay ? '随笔' : '文章'
   const listPath = isEssay ? '/essays' : '/blog'
@@ -80,85 +73,21 @@ export default function EditorPage() {
       return { ...heading, index, depth: stack.length - 1, number: stack.map((item) => item.number).join('.') }
     })
   }, [headings])
-  const awaitingPost = isEdit && loadedSlug !== slug
-  const statusText = awaitingPost
-    ? error ? '加载失败' : '正在加载…'
-    : loading ? '正在保存…' : formState.status === 'published' ? '已发布' : '草稿'
-  const canSave = Boolean(formState.title.trim() && formState.content.trim() && !loading && !coverUploading && (!isEdit || loadedSlug === slug))
-
-  useEffect(() => {
-    if (slug) fetchPost(slug)
-  }, [slug, fetchPost])
-
-  useEffect(() => {
-    if (slug && currentPost?.slug === slug && loadedSlug !== slug) {
-      // The post arrives asynchronously from the store and seeds an editable local draft.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setFormState({
-        title: currentPost.title,
-        postSlug: currentPost.slug,
-        summary: currentPost.summary,
-        coverURL: currentPost.cover_url ?? '',
-        content: currentPost.content,
-        status: currentPost.status,
-        kind: currentPost.kind,
-        tagNames: currentPost.tags,
-        autoSlug: false,
-      })
-      setLoadedSlug(slug)
-    } else if (!slug && loadedSlug !== null) {
-      setFormState(newPostState)
-      setLoadedSlug(null)
-    }
-  }, [currentPost, loadedSlug, newPostState, slug])
-
-  const setTitle = useCallback((title: string) => {
-    setFormState((previous) => ({ ...previous, title }))
-  }, [])
-
-  const setPostSlug = useCallback((postSlug: string) => {
-    setFormState((previous) => ({ ...previous, postSlug }))
-  }, [])
-
-  const setSummary = useCallback((summary: string) => {
-    setFormState((previous) => ({ ...previous, summary }))
-  }, [])
 
   const setContent = useCallback((content: string) => {
     setFormState((previous) => ({ ...previous, content }))
-  }, [])
+  }, [setFormState])
 
   const setTagNames = useCallback((tagNames: string[]) => {
     setFormState((previous) => ({ ...previous, tagNames }))
-  }, [])
+  }, [setFormState])
 
   function handleTitleChange(title: string) {
-    setTitle(title)
-    if (formState.autoSlug) setPostSlug(generateSlug(title))
-  }
-
-  async function savePost(status: PostStatus) {
-    if (!canSave) return
-
-    const payload = {
-      title: formState.title.trim(),
-      slug: formState.postSlug,
-      summary: formState.summary.trim(),
-      cover_url: formState.coverURL,
-      content: editorRef.current?.getMarkdown() ?? formState.content,
-      status,
-      kind: formState.kind,
-      tags: formState.tagNames,
-    }
-
-    if (isEdit && slug) {
-      const saved = await updatePost(slug, payload)
-      if (saved) navigate(`/posts/${encodeURIComponent(payload.slug)}`)
-      return
-    }
-
-    const createdSlug = await createPost(payload)
-    if (createdSlug) navigate(`/posts/${encodeURIComponent(createdSlug)}`)
+    setFormState((previous) => ({
+      ...previous,
+      title,
+      postSlug: previous.autoSlug ? generateSlug(title) : previous.postSlug,
+    }))
   }
 
   function selectKind(kind: PostKind) {
@@ -168,15 +97,8 @@ export default function EditorPage() {
     }))
   }
 
-  function handleSubmit(event: FormEvent) {
-    event.preventDefault()
-    void savePost(formState.status)
-  }
-
-  function togglePreview() {
-    const content = editorRef.current?.getMarkdown()
-    if (content !== undefined) setContent(content)
-    setPreviewOpen((open) => !open)
+  function handlePreview() {
+    setPreviewError(!openPreview(snapshot()))
   }
 
   function focusHeading(index: number) {
@@ -197,9 +119,9 @@ export default function EditorPage() {
             </div>
           </div>
           <div className="editor-commandbar__status" role="status" aria-label="发布状态">
-            {!awaitingPost && <span className={`editor-status-dot editor-status-dot--${formState.status}`} aria-hidden="true" />}
+            <span className={`editor-status-dot editor-status-dot--${status}`} aria-hidden="true" />
             <span>{statusText}</span>
-            {!awaitingPost && !loading && <span className="editor-commandbar__visibility">{formState.status === 'published' ? '公开可见' : '未公开'}</span>}
+            <span className="editor-commandbar__visibility">{status === 'published' && post?.kind === 'article' ? '公开可见' : '仅自己可见'}</span>
           </div>
           <div className="editor-commandbar__tools" aria-label="写作提示">
             <span>支持 Markdown</span>
@@ -208,29 +130,32 @@ export default function EditorPage() {
         </div>
       </div>
 
-      {error && <div className="editor-error" role="alert">{error}</div>}
+      {failure && (
+        <div className="editor-error" role="alert">
+          {failure.message}
+          {failure.login && <a href="/login" target="_blank" rel="noopener noreferrer">重新登录</a>}
+        </div>
+      )}
+      {previewError && <div className="editor-error" role="alert">预览打开失败，请允许浏览器打开新标签页后重试。</div>}
 
-      <form onSubmit={handleSubmit} className="editor-workspace__layout">
+      <form onSubmit={(event) => event.preventDefault()} className="editor-workspace__layout" inert={saving === 'published'}>
         <aside className="editor-outline" aria-label="文章结构">
           <section className="editor-outline__card">
             <div className="editor-outline__author">
               <AuthorAvatar className="editor-outline__avatar" editable={false} />
               <div><strong>bba70</strong><span>个人博客</span></div>
             </div>
-            {(!isEdit || loadedSlug === slug) && <CoverUploader
-              key={slug ?? 'new'}
+            <CoverUploader
               value={formState.coverURL}
               onChange={(coverURL) => setFormState((previous) => ({ ...previous, coverURL }))}
               onBusyChange={setCoverUploading}
-            />}
+            />
             <nav className="editor-outline__nav" aria-label="正文目录">
               <div className="editor-outline__label"><strong>文章目录</strong><span>自动识别标题</span></div>
-              {(!isEdit || loadedSlug === slug) && <div className="editor-outline__article">
-                <strong>{formState.title.trim() || '未命名文章'}</strong>
-              </div>}
-              {isEdit && loadedSlug !== slug ? (
-                <p className="editor-outline__empty">{error ? '文章加载失败，暂时无法生成目录。' : '正在读取文章结构…'}</p>
-              ) : outline.length ? (
+              <div className="editor-outline__article">
+                <strong>{formState.title.trim() || `未命名${contentLabel}`}</strong>
+              </div>
+              {outline.length ? (
                 <ol className="editor-outline__list">
                   {outline.map((heading) => (
                     <li key={heading.index}>
@@ -271,7 +196,7 @@ export default function EditorPage() {
             <textarea
               id="editor-summary"
               value={formState.summary}
-              onChange={(event) => setSummary(event.target.value)}
+              onChange={(event) => setFormState({ ...formState, summary: event.target.value })}
               rows={2}
               maxLength={180}
               placeholder={isEssay ? '为这段记录留一句简短说明（可选）' : '写一段简短摘要，帮助读者了解文章内容（可选）'}
@@ -279,39 +204,28 @@ export default function EditorPage() {
           </div>
 
           <div ref={contentRef} className="editor-paper__body">
-            {previewOpen ? (
-              <section className="editor-preview" aria-label="文章预览">
-                <p className="editor-preview__label">阅读预览</p>
-                {formState.content.trim() ? (
-                  <MarkdownRenderer content={formState.content} mediaOwner={{ ownerType: 'preview' }} />
-                ) : (
-                  <p className="editor-preview__empty">正文内容会在这里呈现。</p>
-                )}
-              </section>
-            ) : (
-              (!isEdit || loadedSlug === slug) && (
-                <MilkdownEditor
-                  editorRef={editorRef}
-                  key={isEdit ? slug : 'new'}
-                  initialContent={formState.content}
-                  onChange={setContent}
-                  onHeadingsChange={setHeadings}
-                />
-              )
-            )}
+            <MilkdownEditor
+              editorRef={editorRef}
+              initialContent={formState.content}
+              onChange={setContent}
+              onHeadingsChange={setHeadings}
+            />
           </div>
 
           <footer className="editor-paper__footer">
-            <div><strong>正文 {characterCount} 字</strong><span>内容会以 Markdown 保存</span></div>
+            <div>
+              <strong>正文 {characterCount} 字</strong>
+              <span>{status === 'published' ? '已发布内容需手动保存' : '每分钟自动保存草稿'}</span>
+            </div>
             <div className="editor-paper__actions">
               <button type="button" className="editor-button editor-button--quiet" onClick={() => void savePost('draft')} disabled={!canSave}>
-                {loading ? '保存中…' : '保存草稿'}
+                {saving === 'draft' ? '保存中…' : status === 'published' ? '转为草稿' : '保存草稿'}
               </button>
-              <button type="button" className="editor-button editor-button--outline" onClick={togglePreview}>
-                {previewOpen ? '继续编辑' : '预览'}
+              <button type="button" className="editor-button editor-button--outline" onClick={handlePreview} title="在新标签页预览">
+                预览<span className="sr-only">（在新标签页打开）</span>
               </button>
-              <button type="button" className="editor-button editor-button--primary" onClick={() => void savePost('published')} disabled={!canSave}>
-                {formState.status === 'published' ? '更新发布' : '发布'}
+              <button type="button" className="editor-button editor-button--primary" onClick={() => void savePost('published')} disabled={!canPublish}>
+                {saving === 'published' ? '发布中…' : status === 'published' ? '更新发布' : '发布'}
               </button>
             </div>
           </footer>
@@ -337,7 +251,7 @@ export default function EditorPage() {
                     id="editor-slug"
                     type="text"
                     value={formState.postSlug}
-                    onChange={(event) => setPostSlug(event.target.value)}
+                    onChange={(event) => setFormState({ ...formState, postSlug: event.target.value })}
                     disabled={formState.autoSlug}
                     placeholder="article-slug"
                   />
@@ -345,7 +259,7 @@ export default function EditorPage() {
               </div>
 
               <div className="editor-setting-field">
-                <TagSelector key={slug ?? newKind} selectedTags={formState.tagNames} onChange={setTagNames} disabled={loading || awaitingPost} />
+                <TagSelector selectedTags={formState.tagNames} onChange={setTagNames} />
               </div>
 
               <div className="editor-setting-field">

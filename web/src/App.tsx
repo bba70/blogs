@@ -1,5 +1,6 @@
 import { Navigate, Routes, Route, useLocation } from 'react-router'
 import Layout from '@/components/Layout'
+import { useReadingLocation } from '@/hooks/useReadingMotion'
 import HomePage from '@/pages/HomePage'
 import BlogPage from '@/pages/BlogPage'
 import EssayPage from '@/pages/EssayPage'
@@ -29,8 +30,9 @@ function HomeRoute() {
 }
 
 export default function App() {
+  const location = useReadingLocation()
   return (
-    <Routes>
+    <Routes location={location}>
       <Route element={<Layout />}>
         <Route path="/" element={<HomeRoute />} />
         <Route path="/topics" element={<TopicsPage />} />

@@ -6,6 +6,7 @@ import { isApiError } from '@/api/client'
 import AuthorAvatar from '@/components/AuthorAvatar'
 import MomentComposer from '@/components/MomentComposer'
 import LoadingSpinner from '@/components/LoadingSpinner'
+import RollingCount from '@/components/effects/RollingCount'
 import { ArrowRight, DotsThree, Globe, Lock, Plus, X } from '@/components/blogIcons'
 import { useAuthStore } from '@/stores'
 import { useMomentSettings } from '@/stores/momentSettingsStore'
@@ -303,9 +304,9 @@ function MomentsSidebar({ owner, stats, children }: { owner: boolean; stats?: Mo
         {children}
         {stats && (
           <dl className="moments-stats">
-            <div><dt>记录</dt><dd>{stats.entries}{suffix}</dd></div>
-            <div><dt>相片</dt><dd>{stats.photos}{suffix}</dd></div>
-            <div><dt>天数</dt><dd>{stats.days}{suffix}</dd></div>
+            <div><dt>记录</dt><dd><RollingCount value={stats.entries} />{suffix}</dd></div>
+            <div><dt>相片</dt><dd><RollingCount value={stats.photos} />{suffix}</dd></div>
+            <div><dt>天数</dt><dd><RollingCount value={stats.days} />{suffix}</dd></div>
           </dl>
         )}
       </div>
@@ -412,7 +413,7 @@ function Timeline({ id, owner, publicPage }: { id?: string; owner: boolean; publ
         {error && <div className="moments-state" role="alert"><p>{error}</p><button type="button" className="moments-button" onClick={() => { setLoading(true); setError(''); setAttempt(attempt + 1) }}>重试</button></div>}
         {missing && <div className="moments-state"><p>这条动态不存在或未公开。</p></div>}
         {!loading && !error && !missing && entries.length === 0 && <div className="moments-state"><p>{owner ? '还没有动态，随手记下一件事吧。' : '还没有公开动态。'}</p></div>}
-        {[...days].map(([key, day]) => {
+          {[...days].map(([key, day], index) => {
           const date = new Date(day[0].created_at)
           return (
             <section key={key} className="moments-day" aria-labelledby={`day-${key}`}>
@@ -421,7 +422,7 @@ function Timeline({ id, owner, publicPage }: { id?: string; owner: boolean; publ
                 <time dateTime={key}>{dayLabel.format(date)}</time>
                 <span>{yearLabel.format(date)} · {weekday.format(date)}</span>
               </h2>
-              <div className="moments-day__entries">
+              <div className={index === 0 ? 'moments-day__entries reading-sequence' : 'moments-day__entries'}>
                 {day.map((entry) => <MomentCard key={entry.id} entry={entry} owner={owner} detail={Boolean(id)} removing={removing === entry.id}
                   onEdit={() => setComposer(entry)} onDelete={() => void remove(entry)} />)}
               </div>

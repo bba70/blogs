@@ -6,6 +6,7 @@ import type { Post, Tag } from '@/types'
 import { ArrowUpRight } from './blogIcons'
 import AuthorAvatar from './AuthorAvatar'
 import ProfileLinks from './ProfileLinks'
+import RollingCount from './effects/RollingCount'
 import './BrowseSidebar.css'
 
 function formatDate(value: string) {
@@ -43,9 +44,9 @@ export default function BrowseSidebar({ pageCount }: { pageCount?: number }) {
         <p className="blog-sidebar-profile__roles">独立开发者 <span aria-hidden="true">/</span> 写作者</p>
         <p className="blog-sidebar-profile__bio">在代码、产品与日常之间，记录值得长期保留的想法。</p>
         <dl>
-          <div><dt>文章</dt><dd>{articleCount ?? '—'}</dd></div>
-          <div><dt>标签</dt><dd>{tagCount ?? '—'}</dd></div>
-          <div><dt>本页</dt><dd>{pageCount ?? '—'}</dd></div>
+          <div><dt>文章</dt><dd><RollingCount value={articleCount} /></dd></div>
+          <div><dt>标签</dt><dd><RollingCount value={tagCount} /></dd></div>
+          <div><dt>本页</dt><dd><RollingCount value={pageCount} /></dd></div>
         </dl>
         <ProfileLinks />
       </section>
@@ -61,8 +62,8 @@ export default function BrowseSidebar({ pageCount }: { pageCount?: number }) {
           <h2 className="blog-sidebar-card__eyebrow">RECENT / 最近文章</h2>
           <div>
             {posts.slice(0, 4).map((post) => (
-              <Link key={post.id} to={`/posts/${post.slug}`}>
-                <span className="blog-sidebar-recent__text"><span>{post.title}</span><time dateTime={post.published_at ?? post.created_at}>{formatDate(post.published_at ?? post.created_at)}</time></span>
+              <Link key={post.id} to={`/posts/${encodeURIComponent(post.slug)}`} data-reading-link={post.slug}>
+                <span className="blog-sidebar-recent__text"><span data-reading-title>{post.title}</span><time dateTime={post.published_at ?? post.created_at}>{formatDate(post.published_at ?? post.created_at)}</time></span>
                 <ArrowUpRight className="blog-sidebar-recent__arrow" size={14} aria-hidden="true" />
               </Link>
             ))}

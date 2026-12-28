@@ -73,11 +73,12 @@ export default function HomePage() {
             {latestPost ? (
               <Link
                 to={`/posts/${encodeURIComponent(latestPost.slug)}`}
+                data-reading-link={latestPost.slug}
                 className="home-hero__latest-link"
               >
                 <span className="home-hero__latest-dot" aria-hidden="true" />
                 <span className="home-hero__latest-prefix">LATEST</span>
-                <span className="home-hero__latest-title">{latestPost.title}</span>
+                <span className="home-hero__latest-title" data-reading-title>{latestPost.title}</span>
                 <ArrowRight size={15} className="home-hero__latest-arrow" aria-hidden="true" />
               </Link>
             ) : (

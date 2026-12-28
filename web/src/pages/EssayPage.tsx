@@ -8,6 +8,7 @@ import LoadingSpinner from '@/components/LoadingSpinner'
 import Pagination from '@/components/Pagination'
 import PostCover from '@/components/PostCover'
 import BrowseSidebar from '@/components/BrowseSidebar'
+import RollingCount from '@/components/effects/RollingCount'
 import MarkdownRenderer from '@/modules/editor/MarkdownRenderer'
 import useArticleReveal from '@/hooks/useArticleReveal'
 import type { Post } from '@/types'
@@ -30,14 +31,14 @@ function readingMinutes(content: string) {
 
 function EssayListItem({ post, featured, index }: { post: Post; featured?: boolean; index: number }) {
   const [expanded, setExpanded] = useState(false)
-  const revealRef = useArticleReveal(index * 40)
+  const revealRef = useArticleReveal(index * 60)
   const contentId = useId()
   const postUrl = `/posts/${encodeURIComponent(post.slug)}`
   const date = post.status === 'draft' ? post.created_at : post.published_at ?? post.created_at
   const minutes = String(readingMinutes(post.content)).padStart(2, '0')
 
   return (
-    <article ref={revealRef} className={`essay-list-item${featured ? ' essay-list-item--featured' : ''}`}>
+    <article ref={revealRef} data-reading-entry={post.slug} className={`essay-list-item${featured ? ' essay-list-item--featured' : ''}`}>
       <div className="essay-list-item__row">
         <div className="essay-list-item__content">
           <div className="essay-list-item__eyebrow">
@@ -54,8 +55,8 @@ function EssayListItem({ post, featured, index }: { post: Post; featured?: boole
             <span>{minutes} MIN</span>
           </div>
 
-          <Link to={postUrl} className="essay-list-item__title-link">
-            <h2>{post.title}</h2>
+          <Link to={postUrl} data-reading-link={post.slug} className="essay-list-item__title-link">
+            <h2 data-reading-title>{post.title}</h2>
           </Link>
 
           {!expanded && (
@@ -88,7 +89,7 @@ function EssayListItem({ post, featured, index }: { post: Post; featured?: boole
         </div>
 
         {post.cover_url && (
-          <Link to={postUrl} tabIndex={-1} aria-hidden="true" className="essay-list-item__cover-link">
+          <Link to={postUrl} data-reading-link={post.slug} tabIndex={-1} aria-hidden="true" className="essay-list-item__cover-link">
             <PostCover src={post.cover_url} owner={{ ownerType: 'post', ownerId: post.id, ownerSlug: post.slug }} className="essay-list-item__cover" />
           </Link>
         )}
@@ -152,7 +153,7 @@ export default function EssayPage() {
 
             <div className="essay-hero__aside">
               <p className="essay-hero__count">
-                <strong>{pagination?.total ?? 0}</strong>
+                <strong><RollingCount value={error ? undefined : pagination?.total} /></strong>
                 <span>篇随笔记录</span>
               </p>
               {authenticated && (

@@ -7,6 +7,7 @@ import ErrorMessage from '@/components/ErrorMessage'
 import LoadingSpinner from '@/components/LoadingSpinner'
 import ArchiveCover from '@/components/ArchiveCover'
 import BrowseSidebar from '@/components/BrowseSidebar'
+import RollingCount from '@/components/effects/RollingCount'
 import { Archive, ArrowRight, BookOpen, Notebook } from '@/components/blogIcons'
 import type { Post } from '@/types'
 import './ArchivePage.css'
@@ -36,7 +37,7 @@ function MonthTimeline({ heading, posts, emptyHint }: { heading: string; posts: 
 
   return (
     <div className="archive-timeline">
-      <div className="archive-total"><h2><span className="section-accent-bar" aria-hidden="true" />{heading} <span>· {posts.length} 篇</span></h2></div>
+      <div className="archive-total"><h2><span className="section-accent-bar" aria-hidden="true" />{heading} <span>· <RollingCount value={posts.length} /> 篇</span></h2></div>
       {months.length === 0 ? (
         <p className="archive-end">{emptyHint}</p>
       ) : (
@@ -52,16 +53,16 @@ function MonthTimeline({ heading, posts, emptyHint }: { heading: string; posts: 
                     <h3 id={`${heading}-${month}`}>{month.slice(5)}<span>月</span></h3>
                     <span>{entries.length} 篇</span>
                   </div>
-                  <ol className="archive-entries">
+                  <ol className={index === 0 ? 'archive-entries reading-sequence' : 'archive-entries'}>
                     {entries.map(({ post, date }) => (
                       <li key={post.id} className="archive-entry">
-                        <Link to={`/posts/${encodeURIComponent(post.slug)}`}>
+                        <Link to={`/posts/${encodeURIComponent(post.slug)}`} data-reading-link={post.slug}>
                           <ArchiveCover content={post.content} coverURL={post.cover_url} owner={{ ownerType: 'post', ownerId: post.id, ownerSlug: post.slug }} />
                           <div className="archive-entry__text">
                           <time dateTime={post.published_at ?? post.created_at}>
                             {date}
                           </time>
-                          <h4>{post.title}</h4>
+                          <h4 data-reading-title>{post.title}</h4>
                           </div>
                         </Link>
                       </li>
@@ -148,6 +149,7 @@ function ArchiveContent({ isOwner }: { isOwner: boolean }) {
             </div>
           ) : (
             <MonthTimeline
+              key={activeKind}
               heading={`${activeLabel}归档`}
               posts={activePosts}
               emptyHint={`还没有已发布的${activeLabel}。`}

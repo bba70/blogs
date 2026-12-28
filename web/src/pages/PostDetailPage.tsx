@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { useParams, Link } from 'react-router'
+import { useLocation, useParams, Link } from 'react-router'
+import { readingOrigin } from '@/hooks/useReadingMotion'
 import { useAuthStore, usePostStore } from '@/stores'
 import LoadingSpinner from '@/components/LoadingSpinner'
 import ErrorMessage from '@/components/ErrorMessage'
@@ -34,6 +35,8 @@ export default function PostDetailPage() {
   const copyTimerRef = useRef<number | null>(null)
   const [linkCopied, setLinkCopied] = useState(false)
   const { slug } = useParams<{ slug: string }>()
+  const origin = readingOrigin(useLocation())
+  const [loadedSlug, setLoadedSlug] = useState<string>()
   const { currentPost, loading, error, fetchPost } = usePostStore()
   const authenticated = useAuthStore((state) => state.authenticated)
 
@@ -57,11 +60,18 @@ export default function PostDetailPage() {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
   }, [slug])
 
+  // The store may still hold this slug from an earlier visit. Don't expose
+  // its old hero as a transition target before this visit's request settles.
   useEffect(() => {
-    if (slug) fetchPost(slug)
+    if (!slug) return
+    let active = true
+    void fetchPost(slug).then(() => {
+      if (active) setLoadedSlug(slug)
+    })
+    return () => { active = false }
   }, [slug, fetchPost, authenticated])
 
-  if (loading) return <div className="post-detail-state"><LoadingSpinner /></div>
+  if (loading || loadedSlug !== slug) return <div className="post-detail-state" role="status" aria-label="正在加载正文"><LoadingSpinner /></div>
   if (error) return <div className="post-detail-state"><ErrorMessage message={error} onRetry={() => slug && fetchPost(slug)} /></div>
   if (!currentPost || currentPost.slug !== slug) return <div className="post-detail-state"><LoadingSpinner /></div>
   if (!authenticated && (currentPost.status === 'draft' || currentPost.kind === 'essay')) {
@@ -72,11 +82,17 @@ export default function PostDetailPage() {
   const isEssay = currentPost.kind === 'essay'
   const contentLabel = isEssay ? '随笔' : '文章'
   const listPath = isEssay ? '/essays' : '/blog'
+  const returnPath = origin?.path ?? listPath
+  const returnLabel = returnPath === listPath ? `全部${contentLabel}`
+    : returnPath === '/' ? '返回首页'
+    : returnPath.startsWith('/topics') ? '返回专题'
+    : returnPath === '/archive' ? '返回归档'
+    : '返回列表'
 
   return (
     <article className={`post-detail-page${isEssay ? ' post-detail-page--essay' : ''}`}>
       <ReadingProgress key={currentPost.slug} contentRef={contentRef} />
-      <header className="post-detail-hero">
+      <header className="post-detail-hero" data-reading-target={currentPost.slug} data-reading-cover={!isEssay || undefined}>
         <PostCover src={currentPost.cover_url} owner={{ ownerType: 'post', ownerId: currentPost.id, ownerSlug: currentPost.slug }} className="post-detail-cover" />
         <div className="post-detail-hero__art" aria-hidden="true">
           <span className="post-detail-hero__glyph">{currentPost.title.slice(0, 1)}</span>
@@ -87,8 +103,8 @@ export default function PostDetailPage() {
 
         <div className="post-detail-shell post-detail-hero__inner">
           <div className="post-detail-hero__actions">
-            <Link to={listPath} className="post-detail-back">
-              <span aria-hidden="true">←</span> 全部{contentLabel}
+            <Link to={returnPath} className="post-detail-back">
+              <span aria-hidden="true">←</span> {returnLabel}
             </Link>
             {authenticated && (
               <Link
@@ -108,7 +124,7 @@ export default function PostDetailPage() {
                 {isEssay && <span className="post-detail-hero__draft">随笔</span>}
               </div>
             )}
-            <h1>{currentPost.title}</h1>
+            <h1 data-reading-title>{currentPost.title}</h1>
             {currentPost.summary && <p className="post-detail-hero__summary">{currentPost.summary}</p>}
             <div className="post-detail-hero__meta">
               <time dateTime={publishedDate}>{currentPost.status === 'draft' ? '创建于' : '发布于'} {formatDate(publishedDate)}</time>

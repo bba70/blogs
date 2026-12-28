@@ -407,6 +407,8 @@
 }
 
 @media (pointer: coarse) {
+  .blog-list-item__title-link { display: grid; min-height: 44px; align-items: center; }
+
   .blog-list-item__tag {
     min-height: 44px;
     padding-inline: 14px;

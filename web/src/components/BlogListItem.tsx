@@ -18,13 +18,14 @@ function readingMinutes(content: string) {
 }
 
 export default function BlogListItem({ post, featured, index }: { post: Post | Draft; featured?: boolean; index: number }) {
-  const revealRef = useArticleReveal(index * 40)
+  const revealRef = useArticleReveal(index * 60)
   const draft = 'from_notion' in post
   const date = draft ? post.updated_at : post.published_at ?? post.created_at
-  const postUrl = draft ? `/editor/${encodeURIComponent(post.slug)}` : `/posts/${post.slug}`
+  const postUrl = draft ? `/editor/${encodeURIComponent(post.slug)}` : `/posts/${encodeURIComponent(post.slug)}`
+  const readingSlug = draft ? undefined : post.slug
 
   return (
-    <article ref={revealRef} className={`blog-list-item${featured ? ' blog-list-item--featured' : ''}`}>
+    <article ref={revealRef} data-reading-entry={readingSlug} className={`blog-list-item${featured ? ' blog-list-item--featured' : ''}`}>
       <div className="blog-list-item__content">
         <div className="blog-list-item__eyebrow">
           {featured && <span className="blog-list-item__latest"><span className="blog-list-item__latest-dot" aria-hidden="true" />最新</span>}
@@ -36,8 +37,8 @@ export default function BlogListItem({ post, featured, index }: { post: Post | D
           <span className="blog-list-item__sep" aria-hidden="true">·</span>
           <span>{draft ? (post.kind === 'essay' ? '随笔' : '文章') : `${String(readingMinutes(post.content)).padStart(2, '0')} MIN`}</span>
         </div>
-        <Link to={postUrl} className="blog-list-item__title-link">
-          <h2>{post.title}</h2>
+        <Link to={postUrl} data-reading-link={readingSlug} className="blog-list-item__title-link">
+          <h2 data-reading-title>{post.title}</h2>
         </Link>
         {(post.summary || !draft) && (
           <p className="blog-list-item__summary">
@@ -58,7 +59,7 @@ export default function BlogListItem({ post, featured, index }: { post: Post | D
       </div>
 
       {post.cover_url && (
-        <Link to={postUrl} tabIndex={-1} aria-hidden="true" className="blog-list-item__cover-link">
+        <Link to={postUrl} data-reading-link={readingSlug} data-reading-cover tabIndex={-1} aria-hidden="true" className="blog-list-item__cover-link">
           <PostCover src={post.cover_url} owner={{ ownerType: 'post', ownerId: post.id, ownerSlug: post.slug }} className="blog-list-item__cover" />
         </Link>
       )}

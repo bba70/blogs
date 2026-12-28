@@ -1,0 +1,40 @@
+.rolling-count {
+  position: relative;
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+}
+
+.rolling-count__reels { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .rolling-count__value { opacity: 0; }
+
+  .rolling-count__reels {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    overflow: hidden;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .rolling-count__reels > span {
+    height: 100%;
+    transform: translateY(-300%);
+    animation: roll-count 460ms var(--ease-out) backwards;
+  }
+
+  .rolling-count__reels > span::before {
+    content: attr(data-digits);
+    white-space: pre;
+  }
+}
+
+@keyframes roll-count {
+  from { transform: translateY(0); }
+}
+
+@media print, (forced-colors: active) {
+  .rolling-count__value { opacity: 1; }
+  .rolling-count__reels { display: none; }
+}

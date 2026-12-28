@@ -2,12 +2,14 @@ import { useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import { useAuthStore, useProfileStore } from '@/stores'
 import { useMomentSettings } from '@/stores/momentSettingsStore'
+import useReadingMotion from '@/hooks/useReadingMotion'
 import Header from './Header'
 import Footer from './Footer'
 
 export default function Layout() {
   const location = useLocation()
   const isHome = location.pathname === '/'
+  const handleReadingClick = useReadingMotion()
   const initializeAuth = useAuthStore((state) => state.initialize)
   const initializeProfile = useProfileStore((state) => state.initialize)
   const loadMomentSettings = useMomentSettings((state) => state.load)
@@ -22,7 +24,7 @@ export default function Layout() {
   return (
     <div className={`site-shell flex min-h-screen flex-col bg-canvas text-ink${isHome ? ' site-shell--home' : ''}`}>
       <Header />
-      <main className={isHome ? 'flex min-h-0 flex-1 flex-col' : 'flex-1'}>
+      <main className={isHome ? 'flex min-h-0 flex-1 flex-col' : 'flex-1'} onClickCapture={handleReadingClick}>
         <Outlet />
       </main>
       {!isHome && <Footer />}

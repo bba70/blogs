@@ -6,6 +6,7 @@ import LoadingSpinner from '@/components/LoadingSpinner'
 import Pagination from '@/components/Pagination'
 import BlogListItem from '@/components/BlogListItem'
 import BrowseSidebar from '@/components/BrowseSidebar'
+import RollingCount from '@/components/effects/RollingCount'
 import { usePostStore } from '@/stores'
 import './BlogPage.css'
 
@@ -58,7 +59,7 @@ export default function BlogPage() {
               <p className="blog-index-hero__desc">关于代码、产品与生活的长期记录。</p>
             </div>
             <p className="blog-index-hero__count">
-              <strong>{pagination?.total ?? 0}</strong>
+              <strong><RollingCount value={error ? undefined : pagination?.total} /></strong>
               <span>篇公开记录</span>
             </p>
           </div>

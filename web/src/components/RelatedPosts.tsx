@@ -49,8 +49,8 @@ export default function RelatedPosts({ currentSlug, tags }: { currentSlug: strin
       <h2 id="related-posts-title" className="related-posts__heading">相关文章</h2>
       <div className="related-posts__grid">
         {items.map((post) => (
-          <Link key={post.id} to={`/posts/${encodeURIComponent(post.slug)}`} className="related-posts__card">
-            <h3 className="related-posts__title">{post.title}</h3>
+          <Link key={post.id} to={`/posts/${encodeURIComponent(post.slug)}`} data-reading-link={post.slug} className="related-posts__card">
+            <h3 className="related-posts__title" data-reading-title>{post.title}</h3>
             <div className="related-posts__meta">
               <time dateTime={post.published_at ?? post.created_at}>{formatDate(post.published_at ?? post.created_at)}</time>
               {post.tags.length > 0 && (

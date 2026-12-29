@@ -545,6 +545,8 @@
 }
 
 @media (pointer: coarse) {
+  .essay-list-item__title-link { display: grid; min-height: 44px; align-items: center; }
+
   .essay-write,
   .essay-expand,
   .essay-list-item__tag {

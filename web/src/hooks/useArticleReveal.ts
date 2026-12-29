@@ -6,14 +6,15 @@ export default function useArticleReveal(delay = 0) {
     if (!node || !('IntersectionObserver' in window) || !node.animate) return
 
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)')
-    if (preference.matches) return
+    if (preference.matches || document.documentElement.hasAttribute('data-reading-return')) return
 
     let animation: Animation | undefined
     const observer = new IntersectionObserver((entries) => {
       if (!entries.some((entry) => entry.isIntersecting)) return
       observer.disconnect()
+      if (node.hasAttribute('data-reading-active')) return
       animation = node.animate(
-        [{ opacity: 0, translate: '0 12px' }, { opacity: 1, translate: '0 0' }],
+        [{ opacity: 0.2, translate: '0 10px' }, { opacity: 1, translate: '0 0' }],
         { duration: 420, delay: Math.min(delay, 180), easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' },
       )
     }, { threshold: 0.08 })

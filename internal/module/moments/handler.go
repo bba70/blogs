@@ -105,6 +105,7 @@ func (h *Handler) image(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
+	w.Header().Set("Cache-Control", "private, no-store")
 	image, err := h.service.GetImage(r.Context(), auth.IsOwner(r.Context()), id)
 	if err != nil {
 		writeError(w, err)

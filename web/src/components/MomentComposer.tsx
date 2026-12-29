@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { resolveMomentImages, saveMoment, type Moment, type MomentImage } from '@/api/moments'
-import { normalizeExternalImageURL, resolveImageURL } from '@/utils/imageUrl'
+import ResilientImage from '@/components/ResilientImage'
+import { normalizeExternalImageURL } from '@/utils/imageUrl'
 import { Camera, LinkSimple, X } from './blogIcons'
 
 const maxImages = 4
@@ -110,7 +111,12 @@ export default function MomentComposer({ entry, modulePublic, onClose, onSave }:
         <textarea id="moment-body" rows={5} value={body} disabled={saving} placeholder="记下一件事，或者留几张照片。" onChange={(event) => setBody(event.target.value)} />
         {photoCount > 0 && <ul className="moments-composer__previews" aria-label="已添加的图片">
           {kept.map((image, index) => <li key={`kept-${image.id}`}>
-            <img src={resolveImageURL(image.url)} alt="" referrerPolicy="no-referrer" />
+            <ResilientImage
+              src={image.url}
+              owner={entry ? { ownerType: 'moment', ownerId: entry.id } : { ownerType: 'preview' }}
+              alt=""
+              variant="tile"
+            />
             <button type="button" className="moments-icon-button" aria-label={`移除第 ${index + 1} 张图片`} disabled={saving} onClick={() => setKept(kept.filter((item) => item.id !== image.id))}><X size={16} aria-hidden="true" /></button>
           </li>)}
           {files.map(({ url }, index) => <li key={url}>
@@ -122,7 +128,7 @@ export default function MomentComposer({ entry, modulePublic, onClose, onSave }:
             }}><X size={16} aria-hidden="true" /></button>
           </li>)}
           {linkedURLs.map((item, index) => <li key={item.key}>
-            <img src={item.url} alt="" referrerPolicy="no-referrer" />
+            <ResilientImage src={item.url} owner={{ ownerType: 'preview' }} alt="" variant="tile" />
             <button type="button" className="moments-icon-button" aria-label={`移除第 ${kept.length + files.length + index + 1} 张外链图片`} disabled={saving} onClick={() => setLinkedURLs(linkedURLs.filter((entryItem) => entryItem.key !== item.key))}><X size={16} aria-hidden="true" /></button>
           </li>)}
         </ul>}

@@ -1,5 +1,6 @@
 import type {
   Post,
+  Draft,
   PostKind,
   PostListParams,
   CreatePostPayload,
@@ -17,6 +18,10 @@ function buildQuery(params?: PostListParams): string {
   if (params.kind) sp.set('kind', params.kind)
   const q = sp.toString()
   return q ? `?${q}` : ''
+}
+
+export async function fetchDrafts(page: number, signal?: AbortSignal) {
+  return requestPaginated<Draft>(`/drafts${buildQuery({ page, per_page: 8 })}`, { signal })
 }
 
 export async function fetchPosts(params?: PostListParams, signal?: AbortSignal) {

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { uploadImage } from '@/api/media'
 import { isApiError } from '@/api/client'
+import ResilientImage from '@/components/ResilientImage'
 import { normalizeExternalImageURL, resolveImageURL } from '@/utils/imageUrl'
 import CoverCropDialog from './CoverCropDialog'
 
@@ -76,7 +77,7 @@ export default function CoverUploader({ value, onChange, onBusyChange }: Props) 
   return (
     <div className="editor-cover" aria-busy={busy}>
       <button type="button" className={`editor-outline__cover${previewSrc ? '' : ' editor-cover--empty'}`} disabled={busy} aria-label={previewSrc ? '更换文章封面' : '上传文章封面'} onClick={() => inputRef.current?.click()}>
-        {previewSrc ? <img src={previewSrc} alt="" className="editor-cover__preview" referrerPolicy="no-referrer" /> : <span className="editor-outline__cover-art" aria-hidden="true" />}
+        {previewSrc ? <ResilientImage src={value} owner={{ ownerType: 'preview' }} alt="" className="editor-cover__preview" variant="cover" /> : <span className="editor-outline__cover-art" aria-hidden="true" />}
         {!previewSrc && <span className="editor-cover__invitation">
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="8" cy="8" r="1.5" /><path d="m3 17 5-5 4 4 4-6 5 7" /></svg>
           <span>{busy ? '正在上传封面…' : '上传一张图片作为封面'}</span>

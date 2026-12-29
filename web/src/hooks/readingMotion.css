@@ -1,0 +1,132 @@
+@media (prefers-reduced-motion: no-preference) {
+  .reading-sequence > :nth-child(-n+4) {
+    animation: reading-arrive 340ms var(--ease-out) backwards;
+  }
+
+  .reading-sequence > :nth-child(2) { animation-delay: 60ms; }
+  .reading-sequence > :nth-child(3) { animation-delay: 120ms; }
+  .reading-sequence > :nth-child(4) { animation-delay: 180ms; }
+  .reading-sequence > :focus-within { animation: none; }
+
+  /* Only the selected entry participates, even when a sidebar repeats its title. */
+  [data-reading-active] [data-reading-title] {
+    view-transition-name: reading-title;
+  }
+
+  [data-reading-active="cover"] [data-reading-cover],
+  [data-reading-active="cover"][data-reading-cover] {
+    view-transition-name: reading-cover;
+  }
+
+  [data-reading-active="cover"] .post-detail-hero__inner {
+    view-transition-name: reading-foreground;
+  }
+
+  :root:has([data-reading-active])::view-transition-old(root) {
+    animation: reading-out 150ms ease-in both;
+  }
+
+  :root:has([data-reading-active])::view-transition-new(root) {
+    animation: reading-in 240ms ease-out both;
+  }
+
+  ::view-transition-group(reading-title) {
+    z-index: 3;
+    animation-duration: 440ms;
+    animation-timing-function: cubic-bezier(.22, .78, .18, 1);
+  }
+
+  ::view-transition-group(reading-cover) {
+    z-index: 1;
+    animation-duration: 360ms;
+    animation-timing-function: cubic-bezier(.13, .95, .14, 1);
+  }
+  ::view-transition-group(reading-foreground) { z-index: 2; }
+
+  ::view-transition-image-pair(reading-cover),
+  ::view-transition-image-pair(reading-title) {
+    overflow: clip;
+  }
+
+  ::view-transition-old(reading-cover),
+  ::view-transition-new(reading-cover) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* Preserve glyph proportions when the heading reflows between breakpoints. */
+  ::view-transition-old(reading-title),
+  ::view-transition-new(reading-title) {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: left center;
+  }
+
+  ::view-transition-old(reading-title) { animation: reading-out 80ms 20ms ease-in both; }
+  ::view-transition-new(reading-title) { animation: reading-in 130ms 90ms ease-out both; }
+  ::view-transition-old(reading-foreground) { animation: reading-out 120ms ease both; }
+  ::view-transition-new(reading-foreground) { animation: reading-in 200ms 145ms ease both; }
+
+  /* Keep the header fixed and the landing surface still throughout the return. */
+  :root[data-reading-return] .site-header { view-transition-name: reading-header; }
+  :root[data-reading-return]::view-transition-group(reading-header) { z-index: 4; }
+  :root[data-reading-return],
+  :root:has([data-reading-active]) {
+    overflow-anchor: none;
+    scroll-behavior: auto;
+  }
+
+  :root[data-reading-return="cover"]::view-transition-group(reading-cover),
+  :root[data-reading-return="cover"]::view-transition-group(reading-title) {
+    animation-duration: 460ms;
+    animation-timing-function: cubic-bezier(.42, 0, .14, 1);
+  }
+  :root[data-reading-return="cover"]::view-transition-old(reading-cover) {
+    animation: reading-out 150ms 280ms ease both;
+  }
+  :root[data-reading-return="cover"]::view-transition-new(reading-cover) {
+    animation: reading-in 150ms 270ms ease both;
+  }
+  :root[data-reading-return="cover"]::view-transition-old(reading-title) {
+    animation: reading-out 100ms 45ms ease both;
+  }
+  :root[data-reading-return="cover"]::view-transition-new(reading-title) {
+    animation: reading-in 150ms 175ms ease both;
+  }
+  :root[data-reading-return="cover"]::view-transition-image-pair(reading-cover) {
+    animation: reading-round 460ms ease both;
+  }
+
+  /* When there is no visible thumbnail pair, fold the visible page into its link. */
+  :root[data-reading-return="page"]::view-transition-old(root) {
+    z-index: 1;
+    transform-origin: top left;
+    mix-blend-mode: normal;
+    animation: reading-fold 460ms cubic-bezier(.42, 0, .14, 1) both;
+  }
+  :root[data-reading-return="page"]::view-transition-new(root) {
+    animation: reading-uncover 460ms ease-out both;
+    mix-blend-mode: normal;
+  }
+}
+
+@keyframes reading-uncover {
+  from { filter: brightness(.9); }
+  to { filter: brightness(1); }
+}
+@keyframes reading-round {
+  from { border-radius: 0; }
+  to { border-radius: 8px; }
+}
+@keyframes reading-fold {
+  from { clip-path: inset(var(--header-height) 0 0 round 0); }
+  58% { opacity: 1; }
+  to { transform: var(--return-transform); clip-path: var(--return-clip); opacity: 0; }
+}
+@keyframes reading-out { to { opacity: 0; } }
+@keyframes reading-in { from { opacity: 0; } }
+@keyframes reading-arrive {
+  from { opacity: .2; translate: 0 10px; }
+}

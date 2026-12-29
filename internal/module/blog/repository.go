@@ -27,6 +27,35 @@ func NewRepository(db *pgxpool.Pool) *Repository {
 
 // --------------- Posts ---------------
 
+func (r *Repository) ListDrafts(ctx context.Context, page, perPage int) ([]Draft, int64, error) {
+	var total int64
+	if err := r.db.QueryRow(ctx, "SELECT COUNT(*) FROM posts WHERE status = $1", StatusDraft).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+	rows, err := r.db.Query(ctx, `
+		SELECT p.id, p.title, p.slug, p.summary, p.cover_url, p.kind, p.updated_at,
+			ARRAY(SELECT t.name FROM post_tags pt JOIN tags t ON t.id = pt.tag_id
+				WHERE pt.post_id = p.id ORDER BY t.name),
+			EXISTS (SELECT 1 FROM notion_submissions n WHERE n.post_id = p.id AND n.status = 'done')
+		FROM posts p
+		WHERE p.status = $1
+		ORDER BY p.updated_at DESC, p.id DESC
+		LIMIT $2 OFFSET $3`, StatusDraft, perPage, (page-1)*perPage)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+	var drafts []Draft
+	for rows.Next() {
+		var d Draft
+		if err := rows.Scan(&d.ID, &d.Title, &d.Slug, &d.Summary, &d.CoverURL, &d.Kind, &d.UpdatedAt, &d.Tags, &d.FromNotion); err != nil {
+			return nil, 0, err
+		}
+		drafts = append(drafts, d)
+	}
+	return drafts, total, rows.Err()
+}
+
 func (r *Repository) ListPosts(ctx context.Context, req ListPostsReq) ([]Post, int64, error) {
 	var where []string
 	var args []interface{}
@@ -198,13 +227,20 @@ func (r *Repository) UpdatePost(ctx context.Context, slug string, p *UpdatePostR
 	sets = append(sets, "updated_at = NOW()")
 
 	args = append(args, slug)
-	whereIdx := argIdx
+	where := fmt.Sprintf("slug = $%d", argIdx)
+	if p.ExpectedUpdatedAt != nil {
+		args = append(args, *p.ExpectedUpdatedAt)
+		where += fmt.Sprintf(" AND updated_at = $%d", argIdx+1)
+	}
 
-	query := fmt.Sprintf("UPDATE posts SET %s WHERE slug = $%d RETURNING id", strings.Join(sets, ", "), whereIdx)
+	query := fmt.Sprintf("UPDATE posts SET %s WHERE %s RETURNING id", strings.Join(sets, ", "), where)
 
 	var id int64
 	if err := r.db.QueryRow(ctx, query, args...).Scan(&id); err != nil {
 		if err == pgx.ErrNoRows {
+			if p.ExpectedUpdatedAt != nil {
+				return nil, ErrPostChanged
+			}
 			return nil, nil
 		}
 		if isUniqueViolation(err) {

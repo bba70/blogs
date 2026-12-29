@@ -1,11 +1,12 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { deleteMoment, fetchMoment, fetchMoments, resolveMomentImages, type Moment, type MomentImage } from '@/api/moments'
-import { resolveImageURL } from '@/utils/imageUrl'
+import ResilientImage from '@/components/ResilientImage'
 import { isApiError } from '@/api/client'
 import AuthorAvatar from '@/components/AuthorAvatar'
 import MomentComposer from '@/components/MomentComposer'
 import LoadingSpinner from '@/components/LoadingSpinner'
+import RollingCount from '@/components/effects/RollingCount'
 import { ArrowRight, DotsThree, Globe, Lock, Plus, X } from '@/components/blogIcons'
 import { useAuthStore } from '@/stores'
 import { useMomentSettings } from '@/stores/momentSettingsStore'
@@ -22,7 +23,7 @@ function errorText(error: unknown) {
   return error instanceof Error ? error.message : '加载动态失败，请重试。'
 }
 
-function PhotoViewer({ images, start, onClose }: { images: MomentImage[]; start: number; onClose: () => void }) {
+function PhotoViewer({ momentId, images, start, onClose }: { momentId: number; images: MomentImage[]; start: number; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
   const [index, setIndex] = useState(start)
 
@@ -47,7 +48,13 @@ function PhotoViewer({ images, start, onClose }: { images: MomentImage[]; start:
         <span aria-live="polite">{index + 1} / {images.length}</span>
         <button className="moments-icon-button" type="button" aria-label="关闭图片" onClick={close}><X size={22} aria-hidden="true" /></button>
       </div>
-      <img src={resolveImageURL(images[index]?.url)} alt={`第 ${index + 1} 张动态图片`} referrerPolicy="no-referrer" />
+      <ResilientImage
+        src={images[index]?.url}
+        owner={{ ownerType: 'moment', ownerId: momentId }}
+        alt={`第 ${index + 1} 张动态图片`}
+        variant="lightbox"
+        loading="eager"
+      />
       {images.length > 1 && <div className="moments-lightbox__controls">
         <button type="button" className="moments-button" disabled={index === 0} onClick={() => setIndex(index - 1)}>上一张</button>
         <button type="button" className="moments-button" disabled={index === images.length - 1} onClick={() => setIndex(index + 1)}>下一张</button>
@@ -62,7 +69,7 @@ function clampRatio(ratio: number, min = 0.65, max = 1.85) {
   return Math.min(max, Math.max(min, ratio))
 }
 
-function MomentPhotoGrid({ images, onOpen }: { images: MomentImage[]; onOpen: (index: number) => void }) {
+function MomentPhotoGrid({ momentId, images, onOpen }: { momentId: number; images: MomentImage[]; onOpen: (index: number) => void }) {
   const [ratios, setRatios] = useState<Record<number, number>>({})
 
   function recordRatio(id: number, img: HTMLImageElement) {
@@ -84,12 +91,13 @@ function MomentPhotoGrid({ images, onOpen }: { images: MomentImage[]; onOpen: (i
         onClick={() => onOpen(index)}
         aria-label={`查看第 ${index + 1} 张图片`}
       >
-        <img
-          src={resolveImageURL(image.url)}
+        <ResilientImage
+          src={image.url}
+          owner={{ ownerType: 'moment', ownerId: momentId }}
           alt=""
+          variant="tile"
           loading="lazy"
           decoding="async"
-          referrerPolicy="no-referrer"
           onLoad={(event) => recordRatio(image.id, event.currentTarget)}
         />
         {badge && <span className="moment-photo-tile__badge" aria-hidden="true">{badge}</span>}
@@ -227,7 +235,7 @@ function MomentCard({ entry, owner, detail, removing, onEdit, onDelete }: {
   return (
     <article className="moment-entry" aria-label={`动态，${dayLabel.format(new Date(entry.created_at))} ${hour.format(new Date(entry.created_at))}`}>
       {entry.body && <p className="moment-entry__body">{entry.body}</p>}
-      {images.length > 0 && <MomentPhotoGrid images={images} onOpen={setPhoto} />}
+      {images.length > 0 && <MomentPhotoGrid momentId={entry.id} images={images} onOpen={setPhoto} />}
       <footer className="moment-entry__meta">
         <div className="moment-entry__info">
           {detail ? time : <Link className="moment-entry__time" to={`/moments/${entry.id}`} aria-label={`${hour.format(new Date(entry.created_at))}，查看单条动态`}>{time}</Link>}
@@ -245,7 +253,7 @@ function MomentCard({ entry, owner, detail, removing, onEdit, onDelete }: {
           </div>
         )}
       </footer>
-      {photo !== null && <PhotoViewer images={images} start={photo} onClose={() => setPhoto(null)} />}
+      {photo !== null && <PhotoViewer momentId={entry.id} images={images} start={photo} onClose={() => setPhoto(null)} />}
     </article>
   )
 }
@@ -296,9 +304,9 @@ function MomentsSidebar({ owner, stats, children }: { owner: boolean; stats?: Mo
         {children}
         {stats && (
           <dl className="moments-stats">
-            <div><dt>记录</dt><dd>{stats.entries}{suffix}</dd></div>
-            <div><dt>相片</dt><dd>{stats.photos}{suffix}</dd></div>
-            <div><dt>天数</dt><dd>{stats.days}{suffix}</dd></div>
+            <div><dt>记录</dt><dd><RollingCount value={stats.entries} />{suffix}</dd></div>
+            <div><dt>相片</dt><dd><RollingCount value={stats.photos} />{suffix}</dd></div>
+            <div><dt>天数</dt><dd><RollingCount value={stats.days} />{suffix}</dd></div>
           </dl>
         )}
       </div>
@@ -405,7 +413,7 @@ function Timeline({ id, owner, publicPage }: { id?: string; owner: boolean; publ
         {error && <div className="moments-state" role="alert"><p>{error}</p><button type="button" className="moments-button" onClick={() => { setLoading(true); setError(''); setAttempt(attempt + 1) }}>重试</button></div>}
         {missing && <div className="moments-state"><p>这条动态不存在或未公开。</p></div>}
         {!loading && !error && !missing && entries.length === 0 && <div className="moments-state"><p>{owner ? '还没有动态，随手记下一件事吧。' : '还没有公开动态。'}</p></div>}
-        {[...days].map(([key, day]) => {
+          {[...days].map(([key, day], index) => {
           const date = new Date(day[0].created_at)
           return (
             <section key={key} className="moments-day" aria-labelledby={`day-${key}`}>
@@ -414,7 +422,7 @@ function Timeline({ id, owner, publicPage }: { id?: string; owner: boolean; publ
                 <time dateTime={key}>{dayLabel.format(date)}</time>
                 <span>{yearLabel.format(date)} · {weekday.format(date)}</span>
               </h2>
-              <div className="moments-day__entries">
+              <div className={index === 0 ? 'moments-day__entries reading-sequence' : 'moments-day__entries'}>
                 {day.map((entry) => <MomentCard key={entry.id} entry={entry} owner={owner} detail={Boolean(id)} removing={removing === entry.id}
                   onEdit={() => setComposer(entry)} onDelete={() => void remove(entry)} />)}
               </div>

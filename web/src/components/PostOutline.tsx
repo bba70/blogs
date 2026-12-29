@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
+import { LazyMotion, useReducedMotion } from 'motion/react'
+import * as motion from 'motion/react-m'
 import ReadingProgress from './ReadingProgress'
+
+const loadMotionFeatures = () => import('./headerMotionFeatures').then((module) => module.default)
 
 interface Heading {
   id: string
@@ -23,6 +27,7 @@ export default function PostOutline({ contentRef, content }: {
   const [headings, setHeadings] = useState<Heading[]>([])
   const [active, setActive] = useState('')
   const detailsRef = useRef<HTMLDetailsElement>(null)
+  const reducedMotion = useReducedMotion()
 
   useEffect(() => {
     const root = contentRef.current
@@ -92,13 +97,21 @@ export default function PostOutline({ contentRef, content }: {
 
   if (!headings.length) return null
 
-  function renderLinks() {
+  function renderLinks(desktop = false) {
     return <ol>{headings.map((heading) => (
       <li key={heading.id} style={{ paddingInlineStart: `${heading.depth * 12}px` }}>
         <a href={`#${encodeURIComponent(heading.id)}`} aria-current={active === heading.id ? 'location' : undefined} onClick={(event) => {
           if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && detailsRef.current?.open) detailsRef.current.open = false
         }}>
           <span aria-hidden="true">{heading.number}</span><span>{heading.text}</span>
+          {desktop && active === heading.id && (
+            <motion.span
+              aria-hidden="true"
+              className="post-outline__marker"
+              layoutId={reducedMotion ? undefined : 'reading-section'}
+              transition={{ type: 'spring', stiffness: 460, damping: 38 }}
+            />
+          )}
         </a>
       </li>
     ))}</ol>
@@ -108,7 +121,9 @@ export default function PostOutline({ contentRef, content }: {
     <aside className="post-outline" aria-label="文章导航">
       <div className="post-outline__desktop">
         <ReadingProgress contentRef={contentRef} variant="outline" />
-        <nav aria-label="目录"><p className="post-outline__title">目录</p>{renderLinks()}</nav>
+        <LazyMotion features={loadMotionFeatures} strict>
+          <nav aria-label="目录"><p className="post-outline__title">目录</p>{renderLinks(true)}</nav>
+        </LazyMotion>
       </div>
       <details className="post-outline__mobile" ref={detailsRef}>
         <summary>目录</summary>

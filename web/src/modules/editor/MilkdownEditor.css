@@ -1,3 +1,35 @@
+/* Keep the original image in the node view so late loads and link edits can recover. */
+.blog-editor .milkdown img[data-preview-failed] {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+  max-width: 1px;
+  max-height: 1px;
+}
+
+.blog-editor .milkdown .image-wrapper:has(> img[data-preview-failed])::before,
+.blog-editor .milkdown .milkdown-image-inline:has(> img[data-preview-failed])::before {
+  content: '图片暂时走丢了';
+  display: inline-block;
+  box-sizing: border-box;
+  border: 1px dashed #cfc9c2;
+  border-radius: 10px;
+  background: #f7f6f4 url('../../assets/lost-camera.svg') center 14px / 108px auto no-repeat;
+  color: #625d58;
+  width: min(260px, 60vw);
+  padding: 103px 10px 18px;
+  font: 14px/1.5 system-ui, sans-serif;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.blog-editor .milkdown .milkdown-image-inline:has(> img[data-preview-failed])::before {
+  width: auto;
+  padding: 8px 10px 8px 49px;
+  background-position: 5px center;
+  background-size: 40px auto;
+}
+
 .blog-editor {
   --crepe-color-background: #ffffff;
   --crepe-color-on-background: #0f1115;

@@ -1,11 +1,12 @@
 import { Navigate, Routes, Route, useLocation } from 'react-router'
 import Layout from '@/components/Layout'
+import { useReadingLocation } from '@/hooks/useReadingMotion'
 import HomePage from '@/pages/HomePage'
 import BlogPage from '@/pages/BlogPage'
 import EssayPage from '@/pages/EssayPage'
 import MomentsPage from '@/pages/MomentsPage'
 import ArchivePage from '@/pages/ArchivePage'
-import PostDetailPage from '@/pages/PostDetailPage'
+import PostDetailPage, { PostPreviewPage } from '@/pages/PostDetailPage'
 import PostEditorPage from '@/pages/PostEditorPage'
 import NotFoundPage from '@/pages/NotFoundPage'
 import LoginPage from '@/pages/LoginPage'
@@ -15,6 +16,8 @@ import FriendsPage from '@/pages/FriendsPage'
 import AboutPage from '@/pages/AboutPage'
 import ProtectedRoute from '@/components/ProtectedRoute'
 import MarkdownImportPage from '@/pages/MarkdownImportPage'
+import NotionSyncPage from '@/pages/NotionSyncPage'
+import MediaLibraryPage from '@/pages/MediaLibraryPage'
 
 function HomeRoute() {
   const location = useLocation()
@@ -27,8 +30,9 @@ function HomeRoute() {
 }
 
 export default function App() {
+  const location = useReadingLocation()
   return (
-    <Routes>
+    <Routes location={location}>
       <Route element={<Layout />}>
         <Route path="/" element={<HomeRoute />} />
         <Route path="/topics" element={<TopicsPage />} />
@@ -41,9 +45,11 @@ export default function App() {
         <Route path="/archive" element={<ArchivePage />} />
         <Route path="/posts/:slug" element={<PostDetailPage />} />
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/editor" element={<ProtectedRoute><PostEditorPage /></ProtectedRoute>} />
+        <Route path="/editor/:slug?" element={<ProtectedRoute><PostEditorPage /></ProtectedRoute>} />
+        <Route path="/preview" element={<ProtectedRoute><PostPreviewPage /></ProtectedRoute>} />
         <Route path="/admin/import" element={<ProtectedRoute><MarkdownImportPage /></ProtectedRoute>} />
-        <Route path="/editor/:slug" element={<ProtectedRoute><PostEditorPage /></ProtectedRoute>} />
+        <Route path="/admin/notion" element={<ProtectedRoute><NotionSyncPage /></ProtectedRoute>} />
+        <Route path="/admin/media" element={<ProtectedRoute><MediaLibraryPage /></ProtectedRoute>} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

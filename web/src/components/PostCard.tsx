@@ -25,7 +25,7 @@ export default function PostCard({ post, index = 0 }: { post: Post; index?: numb
 
   return (
     <article ref={revealRef} className="article-card @container group flex min-h-[116px] rounded-[14px] border border-line bg-white">
-      <PostCover src={post.cover_url} className="article-art post-card-cover ml-4 self-center rounded-lg" fallback={<div className={`article-art article-art-${artType} ml-4 self-center rounded-lg`} aria-hidden="true" />} />
+      <PostCover src={post.cover_url} owner={{ ownerType: 'post', ownerId: post.id, ownerSlug: post.slug }} className="article-art post-card-cover ml-4 self-center rounded-lg" fallback={<div className={`article-art article-art-${artType} ml-4 self-center rounded-lg`} aria-hidden="true" />} />
       <div className="flex min-w-0 flex-1 flex-col gap-3 px-5 py-5 @min-[760px]:flex-row @min-[760px]:items-center @min-[760px]:gap-8 @min-[760px]:px-7">
         <div className="min-w-0 flex-1">
           <div className="mb-1.5 flex items-center gap-2 text-xs font-medium text-primary">

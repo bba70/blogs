@@ -7,6 +7,7 @@
 .topics-hero .topics-hero__scope { margin-top: 14px; color: var(--color-faint); font-family: var(--font-mono); font-size: 12px; }
 .topics-body { display: grid; grid-template-columns: minmax(0, 1fr) 300px; align-items: start; gap: 56px; padding-block: 36px 80px; }
 .topics-main { min-width: 0; }
+.topics-tags { scroll-margin-top: calc(var(--header-height) + 24px); }
 .topics-tags__list { display: flex; flex-wrap: wrap; gap: 8px; }
 .topics-tags__list a { display: inline-flex; align-items: center; gap: 7px; min-height: 34px; max-width: 100%; padding: 6px 14px; border: 1px solid rgb(15 17 21 / 11%); border-radius: 999px; background: transparent; color: var(--color-muted); font-size: 13px; text-decoration: none; transition: color .15s, border-color .15s, background-color .15s; }
 .topics-tags__list a span { overflow-wrap: anywhere; }
@@ -90,7 +91,7 @@
   .topics-recent__icon { width: 42px; height: 48px; }
 }
 @media (pointer: coarse) {
-  .topics-tags__list a { min-height: 44px; }
+  .topics-tags__list a, .topics-posts__title { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { .topics-page *, .topics-page *::before, .topics-page *::after { animation: none; transition: none; } }
 .topics-results__columns--articles { grid-template-columns: minmax(0, 1fr); }

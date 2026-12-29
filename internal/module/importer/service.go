@@ -149,7 +149,7 @@ func (s *Service) Confirm(ctx context.Context, owner bool, id string, req Confir
 		saved = append(saved, u)
 		replacements[asset.Path] = u
 	}
-	content, err := rewriteImages([]byte(p.Markdown), replacements)
+	content, err := RewriteImages([]byte(p.Markdown), replacements)
 	if err != nil {
 		return nil, err
 	}

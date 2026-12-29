@@ -1,5 +1,5 @@
 import { Component, lazy, Suspense, type ReactNode } from 'react'
-import { useParams, useSearchParams } from 'react-router'
+import { useLocation } from 'react-router'
 import LoadingSpinner from '@/components/LoadingSpinner'
 import ErrorMessage from '@/components/ErrorMessage'
 
@@ -26,13 +26,13 @@ class EditorErrorBoundary extends Component<{ children: ReactNode }, { failed: b
 }
 
 export default function PostEditorPage() {
-  const { slug } = useParams()
-  const [searchParams] = useSearchParams()
-  const editorKey = slug ?? `new-${searchParams.get('kind') === 'essay' ? 'essay' : 'article'}`
+  const location = useLocation()
+  // Replacing the URL after a draft save keeps this editor and its undo history mounted.
+  const editorKey = location.state?.editorKey ?? location.key
   return (
     <EditorErrorBoundary>
       <Suspense fallback={<LoadingSpinner />}>
-        <EditorPage key={editorKey} />
+        <EditorPage key={editorKey} editorKey={editorKey} />
       </Suspense>
     </EditorErrorBoundary>
   )

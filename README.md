@@ -42,3 +42,10 @@ After updating an already running backend, restart it to load the upload routes 
 接口为 `POST /api/v1/imports/markdown/preview`（multipart `file`）、`POST /api/v1/imports/markdown/{id}/confirm`、`GET /api/v1/imports/markdown/{id}` 及受作者鉴权的预览图片接口。沿用现有作者 Cookie 与 OriginGuard，尚未提供 Android Bearer 登录。
 
 同步任务、执行器与浏览器所有权代码仍在实施中；`SYNC_ENABLED` 默认关闭，独立 worker listener 只允许绑定 loopback/私网地址且必须使用独立凭据。本地 ZIP 导出与导入不依赖启用该 worker listener，不代表插件引擎、自动调度或服务器验收已完成。
+## Notion 投稿（可选）
+
+在 Notion 创建「博客稿件」数据库，添加名为「提交序号」的数字属性，初始留空或设为 0。再添加「提交到博客」数据库按钮，动作设为编辑当前行，把提交序号设为当前值加 1（空值按 0）。用一行测试稿连续点击两次，确认数字依次变成 1、2；请保持序号递增。
+
+创建只读的 Notion 内部连接，把「博客稿件」数据库共享给它。在部署环境设置 `NOTION_TOKEN` 和 `NOTION_DATA_SOURCE_ID`（复制该数据库的数据源 ID），重启 API 服务。两个变量都留空时关闭采集。服务启动时检查一次，此后每五分钟检查一次，读取检查时的最新全文；同一轮询间隔内多次点击会合并为最新序号。
+
+登录博客后，在作者菜单的「Notion 同步」查看结果。首次投稿创建文章草稿，可在编辑页选择随笔或文章并发布。再次提交覆盖标题、正文和正文图片；博客保留网址、封面、摘要、标签和发布状态。图片须为可访问的 HTTPS JPEG、PNG 或 GIF，每张最多 5 MiB。遇到缺图或不完整内容，保留旧版，后台显示原因并在下次检查时重试。删除 Notion 页面不会撤下博文。

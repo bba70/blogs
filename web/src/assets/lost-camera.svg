@@ -1,0 +1,50 @@
+<svg
+  viewBox="0 0 120 92"
+  fill="none"
+  xmlns="http://www.w3.org/2000/svg"
+  aria-hidden="true"
+>
+  <!-- 漂浮小云朵 -->
+  <path
+    d="M19 25C19 21.6 21.7 19 25 19C26.2 15.8 29.3 13.5 33 13.5C37.7 13.5 41.5 17.3 41.5 22C43.5 22.3 45 24 45 26C45 28.2 43.2 30 41 30H24C21.2 30 19 27.8 19 25Z"
+    fill="#FFFFFF"
+    stroke="#383635"
+    stroke-width="1.6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- 飘散的小星点与断胶片 -->
+  <circle cx="96" cy="21" r="2.6" fill="#C8402C" />
+  <path d="M89 15L91 17M101 26L103 28" stroke="#8C8782" stroke-width="1.4" stroke-linecap="round" />
+
+  <!-- 复古相机身体 -->
+  <rect x="30" y="33" width="60" height="42" rx="9" fill="#FFFFFF" stroke="#383635" stroke-width="1.9" />
+  <!-- 顶部取景器 -->
+  <path d="M44 33L48 25H66L70 33" fill="#EDEBE8" stroke="#383635" stroke-width="1.8" stroke-linejoin="round" />
+  <!-- 瑞士朱砂快门按钮 -->
+  <rect x="74" y="28" width="9" height="5" rx="2" fill="#C8402C" stroke="#383635" stroke-width="1.5" />
+  <!-- 银盐中线装饰条 -->
+  <line x1="31" y1="44" x2="89" y2="44" stroke="#E5E1DC" stroke-width="1.4" />
+
+  <!-- 镜头圆框（变成可爱呆萌的小脸） -->
+  <circle cx="60" cy="56" r="14.5" fill="#F7F6F4" stroke="#383635" stroke-width="1.9" />
+  <circle cx="60" cy="56" r="11" fill="#FFFFFF" stroke="#D7D2CC" stroke-width="1.2" stroke-dasharray="2.5 2.5" />
+  <!-- 晕乎乎的小眼睛（> < 风格） -->
+  <path d="M53.5 53.5L56.5 55.2L53.5 57" stroke="#383635" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M66.5 53.5L63.5 55.2L66.5 57" stroke="#383635" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+  <!-- 小波浪嘴 -->
+  <path d="M56.8 60.5C58 59.3 59 59.3 60 60.5C61 61.7 62 61.7 63.2 60.5" stroke="#383635" stroke-width="1.4" stroke-linecap="round" />
+  <!-- 腮红 -->
+  <circle cx="52" cy="59.2" r="1.7" fill="#F1C4BC" />
+  <circle cx="68" cy="59.2" r="1.7" fill="#F1C4BC" />
+
+  <!-- 小创可贴贴在相机角上 -->
+  <g transform="rotate(-18 36 40)">
+    <rect x="29" y="37" width="14" height="6.5" rx="3" fill="#F4DFC8" stroke="#383635" stroke-width="1.3" />
+    <circle cx="34" cy="40.2" r="0.7" fill="#8C8782" />
+    <circle cx="38" cy="40.2" r="0.7" fill="#8C8782" />
+  </g>
+
+  <!-- 底部投影线 -->
+  <line x1="25" y1="81" x2="95" y2="81" stroke="#D7D2CC" stroke-width="1.5" stroke-linecap="round" />
+</svg>

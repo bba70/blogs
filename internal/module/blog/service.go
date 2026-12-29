@@ -3,6 +3,7 @@ package blog
 import (
 	"context"
 	"errors"
+	"math"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -10,6 +11,7 @@ import (
 
 var (
 	ErrPostNotFound = errors.New("post not found")
+	ErrPostChanged  = errors.New("post has changed")
 	ErrSlugExists   = errors.New("slug already exists")
 	// ErrUnauthorized 表示当前身份无权执行该操作，由 handler 映射为 401。
 	ErrUnauthorized = errors.New("authentication required")
@@ -19,6 +21,7 @@ var (
 // Repository 是该接口的生产实现；repository 不读取身份信息，
 // 只执行 service 明确要求的查询。
 type Store interface {
+	ListDrafts(ctx context.Context, page, perPage int) ([]Draft, int64, error)
 	ListPosts(ctx context.Context, req ListPostsReq) ([]Post, int64, error)
 	GetPostBySlug(ctx context.Context, slug string) (*Post, error)
 	GetPublicPostBySlug(ctx context.Context, slug string) (*Post, error)
@@ -31,12 +34,34 @@ type Store interface {
 	SyncPostTags(ctx context.Context, postID int64, tagNames []string) error
 }
 
+// MediaObserver receives lifecycle hooks after post mutations so the media
+// module can reconcile references, invalidate caches and update public access.
+type MediaObserver interface {
+	SyncPostReferences(ctx context.Context, postID int64, coverURL, content string)
+	OnPostDeleted(ctx context.Context, postID int64)
+}
+
 type Service struct {
-	repo Store
+	repo  Store
+	media MediaObserver
 }
 
 func NewService(repo Store) *Service {
 	return &Service{repo: repo}
+}
+
+func (s *Service) SetMediaObserver(observer MediaObserver) {
+	s.media = observer
+}
+
+func (s *Service) ListDrafts(ctx context.Context, viewer Viewer, page, perPage int) ([]Draft, int64, error) {
+	if !viewer.IsOwner {
+		return nil, 0, ErrUnauthorized
+	}
+	if page < 1 || perPage < 1 || perPage > 100 || page-1 > math.MaxInt/perPage {
+		return nil, 0, validationErrorf("invalid pagination")
+	}
+	return s.repo.ListDrafts(ctx, page, perPage)
 }
 
 // ListPosts 按类型返回内容。访客只能读取已发布文章，随笔仅作者可见。
@@ -152,7 +177,14 @@ func (s *Service) CreatePost(ctx context.Context, viewer Viewer, req CreatePostR
 		}
 	}
 
-	return s.repo.GetPostBySlug(ctx, p.Slug)
+	created, err := s.repo.GetPostBySlug(ctx, p.Slug)
+	if err != nil {
+		return nil, err
+	}
+	if created != nil && s.media != nil {
+		s.media.SyncPostReferences(ctx, created.ID, created.CoverURL, created.Content)
+	}
+	return created, nil
 }
 
 // UpdatePost 更新文章，仅作者可调用。
@@ -177,6 +209,9 @@ func (s *Service) UpdatePost(ctx context.Context, viewer Viewer, slug string, re
 	if p == nil {
 		return nil, ErrPostNotFound
 	}
+	if s.media != nil {
+		s.media.SyncPostReferences(ctx, p.ID, p.CoverURL, p.Content)
+	}
 	return p, nil
 }
 
@@ -185,9 +220,18 @@ func (s *Service) DeletePost(ctx context.Context, viewer Viewer, slug string) er
 	if !viewer.IsOwner {
 		return ErrUnauthorized
 	}
+	var deletedID int64
+	if s.media != nil {
+		if existing, err := s.repo.GetPostBySlug(ctx, slug); err == nil && existing != nil {
+			deletedID = existing.ID
+		}
+	}
 	err := s.repo.DeletePost(ctx, slug)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ErrPostNotFound
+	}
+	if err == nil && deletedID > 0 && s.media != nil {
+		s.media.OnPostDeleted(ctx, deletedID)
 	}
 	return err
 }

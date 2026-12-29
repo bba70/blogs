@@ -76,7 +76,7 @@ func TestParseMarkdownAndZIP(t *testing.T) {
 	if err != nil || len(p.Assets) != 1 || len(p.BlockingErrors) != 0 {
 		t.Fatalf("zip=%+v %v", p, err)
 	}
-	rewritten, err := rewriteImages([]byte(p.Markdown), map[string]string{manifest.CoverPath: "/api/v1/media/fixture.png"})
+	rewritten, err := RewriteImages([]byte(p.Markdown), map[string]string{manifest.CoverPath: "/api/v1/media/fixture.png"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -142,14 +142,14 @@ func TestRealArtifactWhenProvided(t *testing.T) {
 	for _, asset := range preview.Assets {
 		replacements[asset.Path] = "/api/v1/media/" + asset.SHA256[:32] + ".png"
 	}
-	if _, err := rewriteImages([]byte(preview.Markdown), replacements); err != nil {
+	if _, err := RewriteImages([]byte(preview.Markdown), replacements); err != nil {
 		t.Fatal(err)
 	}
 }
 
 func TestRewritePreservesGFMTablesAndCode(t *testing.T) {
 	source := []byte("| 系统 | 路径 |\n| --- | --- |\n| Windows | `C:/path` |\n\n![图](assets/a.png)\n\n```md\n![example](assets/a.png)\n```\n")
-	output, err := rewriteImages(source, map[string]string{"assets/a.png": "/api/v1/media/new.png"})
+	output, err := RewriteImages(source, map[string]string{"assets/a.png": "/api/v1/media/new.png"})
 	if err != nil {
 		t.Fatal(err)
 	}

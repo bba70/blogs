@@ -3,11 +3,14 @@ import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import rehypeHighlight from 'rehype-highlight'
 import { Check, Copy, X } from '@/components/blogIcons'
-import { resolveImageURL } from '@/utils/imageUrl'
+import ResilientImage from '@/components/ResilientImage'
+import { resolveImageURL, type ImageOwnerContext } from '@/utils/imageUrl'
+import rehypeLineBreaks from './rehypeLineBreaks'
 import './MarkdownRenderer.css'
 
 interface LightboxImage {
   src: string
+  rawSrc?: string
   alt: string
 }
 
@@ -65,7 +68,17 @@ function CodeBlock({ children }: { children?: ReactNode }) {
   )
 }
 
-function ImageLightbox({ images, start, onClose }: { images: LightboxImage[]; start: number; onClose: () => void }) {
+function ImageLightbox({
+  images,
+  start,
+  owner,
+  onClose,
+}: {
+  images: LightboxImage[]
+  start: number
+  owner?: ImageOwnerContext
+  onClose: () => void
+}) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [index, setIndex] = useState(start)
   const current = images[index]
@@ -104,7 +117,14 @@ function ImageLightbox({ images, start, onClose }: { images: LightboxImage[]; st
           <X size={20} aria-hidden="true" />
         </button>
       </div>
-      <img className="md-lightbox__img" src={current.src} alt={current.alt || '文章图片'} referrerPolicy="no-referrer" />
+      <ResilientImage
+        className="md-lightbox__img"
+        src={current.rawSrc || current.src}
+        owner={owner}
+        alt={current.alt || '文章图片'}
+        variant="lightbox"
+        loading="eager"
+      />
       {current.alt && <p className="md-lightbox__caption">{current.alt}</p>}
       {images.length > 1 && (
         <div className="md-lightbox__controls">
@@ -120,19 +140,28 @@ function ImageLightbox({ images, start, onClose }: { images: LightboxImage[]; st
   )
 }
 
-export default function MarkdownRenderer({ content, imageURL }: { content: string; imageURL?: (src: string) => string | undefined }) {
+export default function MarkdownRenderer({
+  content,
+  imageURL,
+  mediaOwner,
+}: {
+  content: string
+  imageURL?: (src: string) => string | undefined
+  mediaOwner?: ImageOwnerContext
+}) {
   const articleRef = useRef<HTMLElement>(null)
   const [lightbox, setLightbox] = useState<{ images: LightboxImage[]; start: number } | null>(null)
 
-  function openLightbox(targetSrc: string, targetAlt: string) {
+  function openLightbox(targetRawSrc: string, targetAlt: string) {
     const imgs = [...(articleRef.current?.querySelectorAll<HTMLImageElement>('img[data-lightbox-img]') ?? [])]
     const list: LightboxImage[] = imgs.map((img) => ({
       src: img.currentSrc || img.src,
+      rawSrc: img.dataset.rawSrc || img.currentSrc || img.src,
       alt: img.alt || '',
     }))
-    const found = list.findIndex((item) => item.src === targetSrc || item.src.endsWith(targetSrc))
+    const found = list.findIndex((item) => item.rawSrc === targetRawSrc || item.src === targetRawSrc || item.src.endsWith(targetRawSrc))
     setLightbox({
-      images: list.length > 0 ? list : [{ src: targetSrc, alt: targetAlt }],
+      images: list.length > 0 ? list : [{ src: targetRawSrc, rawSrc: targetRawSrc, alt: targetAlt }],
       start: found >= 0 ? found : 0,
     })
   }
@@ -141,7 +170,7 @@ export default function MarkdownRenderer({ content, imageURL }: { content: strin
     <article ref={articleRef} className="prose prose-neutral md-prose max-w-none">
       <Markdown
         remarkPlugins={[remarkGfm]}
-        rehypePlugins={[[rehypeHighlight, { detect: false, ignoreMissing: true }]]}
+        rehypePlugins={[rehypeLineBreaks, [rehypeHighlight, { detect: false, ignoreMissing: true }]]}
         components={{
           pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
           table: ({ children }) => (
@@ -153,22 +182,27 @@ export default function MarkdownRenderer({ content, imageURL }: { content: strin
             const rawSrc = src || ''
             const caption = alt?.trim() || ''
             if (imageURL) {
-              const resolved = resolveImageURL(imageURL(rawSrc))
+              const resolved = resolveImageURL(imageURL(rawSrc), mediaOwner)
               return resolved
-                ? <img src={resolved} alt={caption} loading="lazy" referrerPolicy="no-referrer" />
+                ? <ResilientImage src={resolved} alt={caption} variant="figure" />
                 : <span>图片待确认：{caption || '正文图片'}</span>
             }
-            const resolved = resolveImageURL(rawSrc)
-            if (!resolved) return null
+            if (!rawSrc.trim()) return null
             return (
               <span className="md-figure">
                 <button
                   type="button"
                   className="md-image-trigger"
                   aria-label={caption ? `查看大图：${caption}` : '查看大图'}
-                  onClick={() => openLightbox(resolved, caption)}
+                  onClick={() => openLightbox(rawSrc, caption)}
                 >
-                  <img src={resolved} alt={caption} loading="lazy" referrerPolicy="no-referrer" data-lightbox-img="true" />
+                  <ResilientImage
+                    src={rawSrc}
+                    owner={mediaOwner}
+                    alt={caption}
+                    variant="figure"
+                    dataLightboxImg
+                  />
                 </button>
                 {caption && <span className="md-figcaption">{caption}</span>}
               </span>
@@ -182,6 +216,7 @@ export default function MarkdownRenderer({ content, imageURL }: { content: strin
         <ImageLightbox
           images={lightbox.images}
           start={lightbox.start}
+          owner={mediaOwner}
           onClose={() => setLightbox(null)}
         />
       )}

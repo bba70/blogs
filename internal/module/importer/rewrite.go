@@ -13,7 +13,7 @@ import (
 
 // HTML source edits are applied by AST spans, so code samples and prose that
 // happen to mention the same asset path are not modified.
-func rewriteImages(source []byte, replacements map[string]string) (string, error) {
+func RewriteImages(source []byte, replacements map[string]string) (string, error) {
 	if len(replacements) == 0 {
 		return string(source), nil
 	}

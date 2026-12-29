@@ -1,6 +1,7 @@
 export type { ApiResponse, PaginatedResponse, PaginationMeta } from './api'
 export type {
   Post,
+  Draft,
   PostStatus,
   PostKind,
   PostListParams,

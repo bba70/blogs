@@ -128,7 +128,7 @@ export default function PostListPage() {
               <ErrorMessage message={error} onRetry={() => fetchPosts({ page, per_page: 10, tag: activeTag, status: 'published', kind: 'article' })} />
             ) : featuredPost ? (
               <article ref={featuredRef} className="home-featured featured-article grid grid-cols-1 overflow-hidden rounded-[14px] border border-line bg-white p-4 sm:p-5 md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.95fr)]">
-                <PostCover src={featuredPost.cover_url} className="feature-art featured-post-cover" fallback={<div className="feature-art" aria-hidden="true">
+                <PostCover src={featuredPost.cover_url} owner={{ ownerType: 'post', ownerId: featuredPost.id, ownerSlug: featuredPost.slug }} className="feature-art featured-post-cover" fallback={<div className="feature-art" aria-hidden="true">
                   <span className="absolute top-[14%] left-[7%] z-10 text-xs font-medium text-primary">写作</span>
                   <span className="absolute top-[22%] left-[7%] z-10 max-w-28 text-sm leading-7 text-muted">是重组思考的隐形工程。</span>
                   <span className="feature-dots" />

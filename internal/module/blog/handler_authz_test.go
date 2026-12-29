@@ -125,6 +125,30 @@ type postEnvelope struct {
 	} `json:"data"`
 }
 
+func TestDraftInbox(t *testing.T) {
+	env := newAuthzEnvWithStore(t, seededContentStore())
+	const path = "/api/v1/drafts"
+	for _, cookie := range []string{"", auth.CookieName + "=expired"} {
+		rec := env.do(t, http.MethodGet, path, "", cookie)
+		if rec.Code != http.StatusUnauthorized || strings.Contains(rec.Body.String(), "draft-") {
+			t.Fatalf("anonymous draft response = %d %s", rec.Code, rec.Body.String())
+		}
+	}
+	cookie := env.ownerCookie(t)
+	rec := env.do(t, http.MethodGet, path+"?status=published", "", cookie)
+	body := rec.Body.String()
+	if rec.Code != http.StatusOK || rec.Header().Get("Cache-Control") != "private, no-store" ||
+		len(slugsFromListBody(t, body)) != 2 || !strings.Contains(body, "draft-article") ||
+		!strings.Contains(body, "draft-essay") || strings.Contains(body, "content") {
+		t.Fatalf("unexpected draft response = %d %s", rec.Code, body)
+	}
+	for _, query := range []string{"?page=0", "?per_page=101", "?page=abc"} {
+		if rec := env.do(t, http.MethodGet, path+query, "", cookie); rec.Code != http.StatusBadRequest {
+			t.Errorf("%s status = %d", query, rec.Code)
+		}
+	}
+}
+
 func TestListPostsAuthorization(t *testing.T) {
 	env := newAuthzEnv(t)
 

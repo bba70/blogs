@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { LazyMotion } from 'motion/react'
 import { Link, useSearchParams } from 'react-router'
 import { ArrowRight, ArrowUpRight, BookOpen, Hash, Notebook } from '@/components/blogIcons'
@@ -7,6 +7,7 @@ import LoadingSpinner from '@/components/LoadingSpinner'
 import StatusBadge from '@/components/StatusBadge'
 import BrowseSidebar from '@/components/BrowseSidebar'
 import SpotlightCard from '@/components/effects/SpotlightCard'
+import RollingCount from '@/components/effects/RollingCount'
 import RevealText from '@/components/home/RevealText'
 import { useAuthStore } from '@/stores'
 import { useTopicPosts, useTopicTags } from '@/hooks/useTopics'
@@ -23,14 +24,14 @@ function TopicList({ posts, kind }: { posts: Post[]; kind: PostKind }) {
     <section className="topics-results__group" aria-labelledby={`topics-${kind}`}>
       <h3 id={`topics-${kind}`}><span className="section-accent-bar" aria-hidden="true" />{title}<span>{posts.length} 篇</span></h3>
       {posts.length === 0 ? <p className="topics-empty">此标签下暂无{title}。</p> : (
-        <ul className="topics-posts">
+        <ul className="topics-posts reading-sequence">
           {posts.map((post) => (
             <li key={post.id}>
               <div className="topics-posts__meta">
                 <time dateTime={postDate(post)}>{topicDate.format(new Date(postDate(post)))}</time>
                 {post.status === 'draft' && <StatusBadge status="draft" />}
               </div>
-              <Link className="topics-posts__title" to={`/posts/${encodeURIComponent(post.slug)}`}>{post.title}<ArrowUpRight size={15} aria-hidden="true" /></Link>
+              <Link className="topics-posts__title" to={`/posts/${encodeURIComponent(post.slug)}`} data-reading-link={post.slug}><span data-reading-title>{post.title}</span><ArrowUpRight size={15} aria-hidden="true" /></Link>
               {post.summary && <p>{post.summary}</p>}
             </li>
           ))}
@@ -42,7 +43,7 @@ function TopicList({ posts, kind }: { posts: Post[]; kind: PostKind }) {
 
 function TopicCards({ tags, posts, ready, failed, isOwner }: { tags: Tag[]; posts: Post[]; ready: boolean; failed: boolean; isOwner: boolean }) {
   return (
-    <nav className="topics-directory" aria-label="按标签浏览">
+    <nav className="topics-directory reading-sequence" aria-label="按标签浏览">
       {tags.map((tag, index) => {
         const related = posts.filter((post) => post.tags.includes(tag.name))
         const articles = related.filter((post) => post.kind === 'article').length
@@ -50,9 +51,9 @@ function TopicCards({ tags, posts, ready, failed, isOwner }: { tags: Tag[]; post
         const latest = related[0]
         return (
           <SpotlightCard key={tag.name} className={`topic-card topic-card--${index % 2 === 0 ? 'blue' : 'green'}`}>
-            <Link to={`/topics?tag=${encodeURIComponent(tag.name)}`} className="topic-card__link">
+            <Link to={`/topics?tag=${encodeURIComponent(tag.name)}`} data-reading-link={`topic-${tag.name}`} className="topic-card__link">
               <div className="topic-card__heading"><Hash size={17} aria-hidden="true" /><ArrowUpRight size={15} aria-hidden="true" /></div>
-              <h3>{tag.name}</h3>
+              <h3 data-reading-title>{tag.name}</h3>
               <p className="topic-card__counts">{ready ? <><span>{articles} 篇文章</span>{isOwner && <span>{essays} 篇随笔</span>}</> : failed ? '篇数暂不可用' : '正在整理相关记录'}</p>
               <div className="topic-card__latest">
                 <span>{latest ? <>最近记录 · <time dateTime={postDate(latest)}>{topicDate.format(new Date(postDate(latest)))}</time></> : '进入专题'}</span>
@@ -73,11 +74,11 @@ function RecentTopicPosts({ posts }: { posts: Post[] }) {
       <ul className="topics-recent__list">
         {posts.slice(0, 5).map((post) => (
           <li key={post.id}>
-            <Link to={`/posts/${encodeURIComponent(post.slug)}`}>
+            <Link to={`/posts/${encodeURIComponent(post.slug)}`} data-reading-link={post.slug}>
               <span className={`topics-recent__icon topics-recent__icon--${post.kind}`} aria-hidden="true">{post.kind === 'article' ? <BookOpen size={17} strokeWidth={1.55} /> : <Notebook size={17} strokeWidth={1.55} />}</span>
               <div className="topics-recent__text">
                 <div className="topics-posts__meta"><span>{post.kind === 'article' ? '文章' : '随笔'}</span><time dateTime={postDate(post)}>{topicDate.format(new Date(postDate(post)))}</time>{post.status === 'draft' && <StatusBadge status="draft" />}</div>
-                <h3>{post.title}</h3><p>{post.tags.map((tag) => `# ${tag}`).join('　')}</p>
+                <h3 data-reading-title>{post.title}</h3><p>{post.tags.map((tag) => `# ${tag}`).join('　')}</p>
               </div>
               <ArrowUpRight className="topics-recent__arrow" size={16} aria-hidden="true" />
             </Link>
@@ -91,6 +92,13 @@ function RecentTopicPosts({ posts }: { posts: Post[] }) {
 function TopicsContent({ isOwner, onRetry }: { isOwner: boolean; onRetry: () => void }) {
   const [searchParams] = useSearchParams()
   const tag = searchParams.get('tag') || ''
+  const tagsRef = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    // A directory card may be several screens below the new results.
+    if (tag && tagsRef.current && tagsRef.current.getBoundingClientRect().top < 0) {
+      tagsRef.current.scrollIntoView({ block: 'start', behavior: 'instant' })
+    }
+  }, [tag])
   const topics = useTopicTags(isOwner)
   // Load once for directory counts and previews, then filter selected topics locally.
   const records = useTopicPosts('', isOwner)
@@ -104,7 +112,7 @@ function TopicsContent({ isOwner, onRetry }: { isOwner: boolean; onRetry: () => 
   return (
     <div className="topics-shell topics-body">
       <div className="topics-main">
-        <section className="topics-tags" aria-labelledby="topics-directory-title" aria-busy={topics.loading}>
+        <section ref={tagsRef} className="topics-tags" aria-labelledby="topics-directory-title" aria-busy={topics.loading}>
           <div className="topics-section-heading">
             <div><h2 id="topics-directory-title"><span className="section-accent-bar" aria-hidden="true" />{tag ? '浏览专题' : '从一个主题开始'}</h2>{!tag && <p>把零散的记录，连成自己的阅读路径。</p>}</div>
             {!topics.loading && !topics.error && <span>{topics.tags.length} 个专题</span>}
@@ -123,8 +131,11 @@ function TopicsContent({ isOwner, onRetry }: { isOwner: boolean; onRetry: () => 
 
         <div aria-busy={records.loading} aria-live="polite">
           {records.loading ? <div className="topics-loading" role="status" aria-label="正在加载专题内容"><LoadingSpinner /></div> : records.error ? <ErrorMessage message="专题内容暂时无法加载，请稍后重试。" onRetry={onRetry} /> : tag ? (
-            <section className="topics-results" aria-labelledby="topic-results-title">
-              <div className="topics-results__heading"><h2 id="topic-results-title"><Hash size={20} aria-hidden="true" />{tag}</h2><p>共 {articles.length + essays.length} 篇记录</p></div>
+            <section key={tag} className="topics-results" aria-labelledby="topic-results-title">
+              <div className="topics-results__heading" data-reading-target={`topic-${tag}`}>
+                <h2 id="topic-results-title"><Hash size={20} aria-hidden="true" /><span data-reading-title>{tag}</span></h2>
+                <p>共 <RollingCount value={articles.length + essays.length} /> 篇记录</p>
+              </div>
               <div className={`topics-results__columns${isOwner ? '' : ' topics-results__columns--articles'}`}><TopicList posts={articles} kind="article" />{isOwner && <TopicList posts={essays} kind="essay" />}</div>
             </section>
           ) : posts.length > 0 ? <RecentTopicPosts posts={posts} /> : null}
